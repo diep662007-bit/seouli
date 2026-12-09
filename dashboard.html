@@ -1,0 +1,1202 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tổng quan - Hệ thống quản lý Mỳ cay Seouly</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        :root {
+            --primary: #E8452C;
+            --primary-soft: #FDECE9;
+            --secondary: #F5A623;
+            --good: #2BA84A;
+            --warning: #F5A623;
+            --danger: #D93025;
+            --text-main: #1F2937;
+            --text-sub: #6B7280;
+            --bg-page: #F7F7F8;
+            --bg-card: #FFFFFF;
+            --border-color: #E5E7EB;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Be Vietnam Pro', sans-serif;
+            background-color: var(--bg-page);
+            color: var(--text-main);
+        }
+
+        .app-shell {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* SIDEBAR */
+        .sidebar {
+            width: 240px;
+            background: var(--bg-card);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 16px 12px;
+            flex-shrink: 0;
+        }
+
+        .brand-box {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 4px 10px 18px;
+            border-bottom: 1px solid #F3F4F6;
+        }
+
+        .brand-logo {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            background: var(--primary);
+            color: #fff;
+            font-weight: 700;
+            font-size: 18px;
+            display: grid;
+            place-items: center;
+        }
+
+        .brand-name {
+            font-weight: 700;
+            font-size: 16px;
+        }
+
+        .brand-sub {
+            font-size: 11px;
+            color: var(--text-sub);
+        }
+
+        .nav-menu {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            margin-top: 14px;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 12px;
+            border-radius: 10px;
+            text-decoration: none;
+            color: var(--text-sub);
+            font-size: 14px;
+            font-weight: 500;
+            transition: 0.15s ease;
+        }
+
+        .nav-item:hover {
+            background: #F9FAFB;
+            color: var(--text-main);
+        }
+
+        .nav-item.active {
+            background: var(--primary-soft);
+            color: var(--primary);
+            font-weight: 700;
+        }
+
+        .demo-switcher {
+            background: #F9FAFB;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 10px;
+        }
+
+        .demo-title {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-sub);
+            margin-bottom: 8px;
+        }
+
+        .demo-buttons {
+            display: flex;
+            gap: 6px;
+        }
+
+        .demo-buttons button {
+            flex: 1;
+            font-family: inherit;
+            font-size: 11px;
+            font-weight: 600;
+            padding: 6px 4px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            background: #fff;
+            color: var(--text-main);
+            cursor: pointer;
+        }
+
+        .demo-buttons button.danger-btn {
+            color: var(--danger);
+        }
+
+        /* MAIN & HEADER */
+        .main-wrapper {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+
+        .page-header {
+            background: var(--bg-card);
+            border-bottom: 1px solid var(--border-color);
+            padding: 14px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .page-title {
+            font-size: 20px;
+            font-weight: 700;
+        }
+
+        .page-subtitle {
+            font-size: 12px;
+            color: var(--text-sub);
+            margin-top: 2px;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .select-control {
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-main);
+            background: #F9FAFB;
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 8px 12px;
+            cursor: pointer;
+        }
+
+        .compact-select {
+            padding: 6px 10px;
+            font-size: 12px;
+        }
+
+        .account-box {
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            border: 1px solid var(--border-color);
+            background: #fff;
+            cursor: pointer;
+        }
+
+        .avatar {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+        }
+
+        .account-info {
+            display: flex;
+            flex-direction: column;
+            line-height: 1.2;
+        }
+
+        .account-name {
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .account-role {
+            font-size: 11px;
+            color: var(--text-sub);
+        }
+
+        .account-dropdown {
+            display: none;
+            position: absolute;
+            right: 0;
+            top: calc(100% + 6px);
+            min-width: 140px;
+            background: #fff;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+            overflow: hidden;
+            z-index: 20;
+        }
+
+        .account-box:hover .account-dropdown {
+            display: block;
+        }
+
+        .account-dropdown a {
+            display: block;
+            padding: 9px 14px;
+            font-size: 13px;
+            color: var(--text-main);
+            text-decoration: none;
+        }
+
+        .account-dropdown a:hover {
+            background: #F9FAFB;
+        }
+
+        .account-dropdown a.logout-link {
+            color: var(--danger);
+            border-top: 1px solid #F3F4F6;
+        }
+
+        /* CONTENT */
+        .content-area {
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        /* HÀNG 1: 5 THẺ KPI */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: 14px;
+        }
+
+        .kpi-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 16px;
+            cursor: pointer;
+            transition: transform 0.18s ease, box-shadow 0.18s ease;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            min-height: 136px;
+        }
+
+        .kpi-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.05);
+        }
+
+        .kpi-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .kpi-label {
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-sub);
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .kpi-icon {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            display: grid;
+            place-items: center;
+            flex-shrink: 0;
+        }
+
+        .icon-green { background: #EAF7EE; color: var(--good); }
+        .icon-blue { background: #EBF3FE; color: #2563EB; }
+        .icon-orange { background: #FFF1EC; color: var(--primary); }
+        .icon-yellow { background: #FEF6E6; color: var(--secondary); }
+        .icon-purple { background: #F3E8FF; color: #7C3AED; }
+
+        .kpi-number {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--text-main);
+            margin: 10px 0 6px;
+            line-height: 1.15;
+        }
+
+        .kpi-sub {
+            font-size: 12px;
+            color: var(--text-sub);
+        }
+
+        .kpi-progress-meta {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            color: var(--text-sub);
+            margin-bottom: 5px;
+        }
+
+        .progress-track {
+            width: 100%;
+            height: 6px;
+            background: #F3F4F6;
+            border-radius: 999px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            border-radius: 999px;
+            transition: width 0.25s ease;
+        }
+
+        .fill-good { background: var(--good); }
+        .fill-warning { background: var(--warning); }
+        .fill-danger { background: var(--danger); }
+
+        .text-danger {
+            color: var(--danger) !important;
+            font-weight: 600;
+        }
+
+        /* TOOLTIP */
+        .tooltip-wrap {
+            position: relative;
+            display: inline-flex;
+        }
+
+        .tooltip-box {
+            display: none;
+            position: absolute;
+            left: 50%;
+            bottom: calc(100% + 8px);
+            transform: translateX(-50%);
+            width: 210px;
+            background: var(--text-main);
+            color: #fff;
+            font-size: 11px;
+            font-weight: 400;
+            line-height: 1.4;
+            padding: 8px 10px;
+            border-radius: 8px;
+            z-index: 30;
+        }
+
+        .tooltip-wrap:hover .tooltip-box {
+            display: block;
+        }
+
+        /* SKELETON LOADING */
+        .skeleton {
+            background: linear-gradient(90deg, #F3F4F6 25%, #E5E7EB 50%, #F3F4F6 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.2s infinite;
+            color: transparent !important;
+            border-radius: 8px;
+        }
+
+        @keyframes shimmer {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+
+        /* HÀNG 2 & HÀNG 3 */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 16px;
+        }
+
+        .dishes-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 16px;
+        }
+
+        .panel-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 18px 20px;
+        }
+
+        .panel-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 14px;
+            flex-wrap: wrap;
+        }
+
+        .panel-title {
+            font-size: 16px;
+            font-weight: 700;
+        }
+
+        .revenue-summary {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 4px;
+        }
+
+        .revenue-total {
+            font-size: 20px;
+            font-weight: 700;
+        }
+
+        .revenue-diff {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--good);
+            background: #EAF7EE;
+            padding: 2px 8px;
+            border-radius: 999px;
+        }
+
+        .chart-controls {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .avg-toggle {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            color: var(--text-sub);
+            cursor: pointer;
+        }
+
+        .segmented-control {
+            display: inline-flex;
+            background: #F3F4F6;
+            padding: 3px;
+            border-radius: 10px;
+        }
+
+        .seg-btn {
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 600;
+            border: none;
+            background: transparent;
+            color: var(--text-sub);
+            padding: 6px 10px;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        .seg-btn.active {
+            background: #fff;
+            color: var(--primary);
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+        }
+
+        .chart-box {
+            position: relative;
+            height: 250px;
+        }
+
+        .donut-box {
+            position: relative;
+            height: 185px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .donut-center {
+            position: absolute;
+            text-align: center;
+            pointer-events: none;
+        }
+
+        .donut-value {
+            font-size: 22px;
+            font-weight: 700;
+        }
+
+        .donut-label {
+            font-size: 12px;
+            color: var(--text-sub);
+        }
+
+        .channel-legend {
+            margin-top: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .legend-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 13px;
+        }
+
+        .legend-left {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .legend-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+        }
+
+        /* TOP 5 MÓN */
+        .title-with-icon {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .mini-badge {
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            display: grid;
+            place-items: center;
+        }
+
+        .badge-hot { background: #FFF1EC; color: var(--primary); }
+        .badge-slow { background: #FEF6E6; color: var(--warning); }
+
+        .dish-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .dish-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .rank-pill {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            font-size: 11px;
+            font-weight: 700;
+            display: grid;
+            place-items: center;
+            background: #F3F4F6;
+            color: var(--text-sub);
+            flex-shrink: 0;
+        }
+
+        .rank-pill.top-1 { background: var(--primary); color: #fff; }
+        .rank-pill.top-2 { background: #FDECE9; color: var(--primary); }
+        .rank-pill.top-3 { background: #FEF6E6; color: var(--secondary); }
+
+        .dish-thumb {
+            width: 44px;
+            height: 44px;
+            border-radius: 10px;
+            object-fit: cover;
+            border: 1px solid var(--border-color);
+            flex-shrink: 0;
+        }
+
+        .dish-body {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .dish-row-top {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            font-weight: 700;
+            margin-bottom: 3px;
+        }
+
+        .dish-row-bottom {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            font-size: 11px;
+            color: var(--text-sub);
+        }
+
+        .dish-bar-track {
+            flex: 1;
+            max-width: 130px;
+            height: 6px;
+            background: #F3F4F6;
+            border-radius: 999px;
+            overflow: hidden;
+        }
+
+        .dish-bar-fill {
+            height: 100%;
+            border-radius: 999px;
+        }
+
+        @media (max-width: 1100px) {
+            .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .charts-grid, .dishes-grid { grid-template-columns: 1fr; }
+        }
+
+        @media (max-width: 768px) {
+            .sidebar { display: none; }
+            .kpi-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-shell">
+        <!-- SIDEBAR TRÁI -->
+        <aside class="sidebar">
+            <div>
+                <div class="brand-box">
+                    <div class="brand-logo">S</div>
+                    <div>
+                        <div class="brand-name">Seouly</div>
+                        <div class="brand-sub">Hệ thống Mỳ Cay</div>
+                    </div>
+                </div>
+
+                <nav class="nav-menu">
+                    <a href="#tong-quan" class="nav-item active"><i data-lucide="layout-dashboard" style="width:18px;height:18px"></i><span>Tổng quan</span></a>
+                    <a href="#ban-hang" class="nav-item"><i data-lucide="shopping-bag" style="width:18px;height:18px"></i><span>Bán hàng</span></a>
+                    <a href="#thuc-don" class="nav-item"><i data-lucide="utensils" style="width:18px;height:18px"></i><span>Thực đơn</span></a>
+                    <a href="#ban" class="nav-item"><i data-lucide="armchair" style="width:18px;height:18px"></i><span>Bàn</span></a>
+                    <a href="#kho" class="nav-item"><i data-lucide="package" style="width:18px;height:18px"></i><span>Kho</span></a>
+                    <a href="#nhan-vien" class="nav-item"><i data-lucide="users" style="width:18px;height:18px"></i><span>Nhân viên</span></a>
+                    <a href="#khach-hang" class="nav-item"><i data-lucide="heart-handshake" style="width:18px;height:18px"></i><span>Khách hàng</span></a>
+                    <a href="#bao-cao" class="nav-item"><i data-lucide="bar-chart-3" style="width:18px;height:18px"></i><span>Báo cáo</span></a>
+                    <a href="#cai-dat" class="nav-item"><i data-lucide="settings" style="width:18px;height:18px"></i><span>Cài đặt</span></a>
+                </nav>
+            </div>
+
+            <div class="demo-switcher">
+                <div class="demo-title">Trạng thái hiển thị</div>
+                <div class="demo-buttons">
+                    <button type="button" onclick="setDashboardState('normal')">Mặc định</button>
+                    <button type="button" onclick="setDashboardState('alert')" class="danger-btn">Cảnh báo</button>
+                    <button type="button" onclick="setDashboardState('loading')">Loading</button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- KHUNG NỘI DUNG -->
+        <div class="main-wrapper">
+            <header class="page-header">
+                <div>
+                    <h1 class="page-title">Tổng quan</h1>
+                    <p class="page-subtitle">Cập nhật lúc 14:32</p>
+                </div>
+
+                <div class="header-actions">
+                    <select id="dateFilter" class="select-control">
+                        <option value="today" selected>Hôm nay</option>
+                        <option value="yesterday">Hôm qua</option>
+                        <option value="7days">7 ngày</option>
+                        <option value="30days">30 ngày</option>
+                        <option value="custom">Tùy chọn</option>
+                    </select>
+
+                    <select id="branchFilter" class="select-control">
+                        <option value="cn1" selected>Chi nhánh 1</option>
+                        <option value="cn2">Chi nhánh 2</option>
+                    </select>
+
+                    <div class="account-box">
+                        <img src="https://ui-avatars.com/api/?name=Seouly+Admin&background=E8452C&color=fff&bold=true" alt="Avatar" class="avatar">
+                        <div class="account-info">
+                            <span class="account-name">Nhật Minh</span>
+                            <span class="account-role">Quản lý</span>
+                        </div>
+                        <i data-lucide="chevron-down" style="width:14px;height:14px;color:#6B7280"></i>
+
+                        <div class="account-dropdown">
+                            <a href="#ho-so">Hồ sơ</a>
+                            <a href="#dang-xuat" class="logout-link">Đăng xuất</a>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <main class="content-area">
+                <!-- HÀNG 1: 5 THẺ KPI -->
+                <section class="kpi-grid">
+                    <article class="kpi-card" onclick="alert('Chuyển tới: Báo cáo doanh thu')">
+                        <div class="kpi-top">
+                            <span class="kpi-label">Doanh thu hôm nay</span>
+                            <span class="kpi-icon icon-green"><i data-lucide="wallet" style="width:18px;height:18px"></i></span>
+                        </div>
+                        <div class="kpi-number">4.850.000 đ</div>
+                        <div class="kpi-sub">Tổng tiền đã thanh toán trong ngày</div>
+                    </article>
+
+                    <article class="kpi-card" onclick="alert('Chuyển tới: Danh sách Đơn hàng (đã lọc hôm nay)')">
+                        <div class="kpi-top">
+                            <span class="kpi-label">Số đơn hôm nay</span>
+                            <span class="kpi-icon icon-blue"><i data-lucide="receipt" style="width:18px;height:18px"></i></span>
+                        </div>
+                        <div class="kpi-number">62 đơn</div>
+                        <div class="kpi-sub">Trung bình 78.000 đ / đơn</div>
+                    </article>
+
+                    <article class="kpi-card" onclick="alert('Chuyển tới: Sơ đồ bàn')">
+                        <div class="kpi-top">
+                            <span class="kpi-label">Bàn đang có khách</span>
+                            <span class="kpi-icon icon-orange"><i data-lucide="armchair" style="width:18px;height:18px"></i></span>
+                        </div>
+                        <div class="kpi-number" id="tableMetric">7 / 12 bàn</div>
+                        <div>
+                            <div class="kpi-progress-meta">
+                                <span>Lấp đầy</span>
+                                <span id="tablePercentLabel">58%</span>
+                            </div>
+                            <div class="progress-track">
+                                <div id="tableProgressBar" class="progress-fill fill-warning" style="width: 58%;"></div>
+                            </div>
+                        </div>
+                    </article>
+
+                    <article class="kpi-card" onclick="alert('Chuyển tới: Màn hình bếp (KDS)')">
+                        <div class="kpi-top">
+                            <span class="kpi-label">Đơn đang chờ bếp</span>
+                            <span class="kpi-icon icon-yellow"><i data-lucide="chef-hat" style="width:18px;height:18px"></i></span>
+                        </div>
+                        <div class="kpi-number" id="kitchenMetric">5 đơn</div>
+                        <div class="kpi-sub" id="kitchenWaitLabel">Chờ lâu nhất: 12 phút</div>
+                    </article>
+
+                    <article class="kpi-card" onclick="alert('Chuyển tới: Báo cáo lợi nhuận')">
+                        <div class="kpi-top">
+                            <span class="kpi-label">
+                                Lợi nhuận ước tính
+                                <span class="tooltip-wrap" onclick="event.stopPropagation()">
+                                    <i data-lucide="info" style="width:14px;height:14px;color:#9CA3AF"></i>
+                                    <span class="tooltip-box">Doanh thu trừ giá vốn món bán, chưa gồm chi phí cố định</span>
+                                </span>
+                            </span>
+                            <span class="kpi-icon icon-purple"><i data-lucide="trending-up" style="width:18px;height:18px"></i></span>
+                        </div>
+                        <div class="kpi-number">1.920.000 đ</div>
+                        <div class="kpi-sub">Biên lợi nhuận gộp 39,6%</div>
+                    </article>
+                </section>
+
+                <!-- HÀNG 2: BIỂU ĐỒ DOANH THU & KÊNH BÁN -->
+                <section class="charts-grid">
+                    <article class="panel-card">
+                        <div class="panel-header">
+                            <div>
+                                <h2 class="panel-title">Doanh thu</h2>
+                                <div class="revenue-summary">
+                                    <span id="revenuePeriodTotal" class="revenue-total">30.150.000 đ</span>
+                                    <span id="revenueCompare" class="revenue-diff">▲ 12%</span>
+                                </div>
+                            </div>
+
+                            <div class="chart-controls">
+                                <label class="avg-toggle">
+                                    <input type="checkbox" id="toggleAvg" checked>
+                                    <span>Đường trung bình</span>
+                                </label>
+                                <div class="segmented-control">
+                                    <button type="button" id="btnRange7" class="seg-btn active" onclick="changeRevenueRange('7days')">7 ngày</button>
+                                    <button type="button" id="btnRange30" class="seg-btn" onclick="changeRevenueRange('30days')">30 ngày</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="chart-box">
+                            <canvas id="revenueChartCanvas"></canvas>
+                        </div>
+                    </article>
+
+                    <article class="panel-card">
+                        <div class="panel-header">
+                            <h2 class="panel-title">Kênh bán</h2>
+                            <div class="segmented-control">
+                                <button type="button" id="btnModeOrders" class="seg-btn active" onclick="changeChannelMode('orders')">Theo đơn</button>
+                                <button type="button" id="btnModeRevenue" class="seg-btn" onclick="changeChannelMode('revenue')">Theo doanh thu</button>
+                            </div>
+                        </div>
+
+                        <div class="donut-box">
+                            <canvas id="channelChartCanvas"></canvas>
+                            <div class="donut-center">
+                                <div id="donutValue" class="donut-value">62</div>
+                                <div id="donutLabel" class="donut-label">Tổng đơn</div>
+                            </div>
+                        </div>
+
+                        <div id="channelLegend" class="channel-legend"></div>
+                    </article>
+                </section>
+
+                <!-- HÀNG 3: TOP 5 MÓN BÁN CHẠY & BÁN CHẬM -->
+                <section class="dishes-grid">
+                    <article class="panel-card">
+                        <div class="panel-header">
+                            <div class="title-with-icon">
+                                <span class="mini-badge badge-hot"><i data-lucide="flame" style="width:16px;height:16px"></i></span>
+                                <h2 class="panel-title">Top 5 bán chạy</h2>
+                            </div>
+                            <select class="select-control compact-select" onchange="updateDishRange('best', this.value)">
+                                <option value="today">Hôm nay</option>
+                                <option value="7days" selected>7 ngày</option>
+                                <option value="30days">30 ngày</option>
+                            </select>
+                        </div>
+                        <div id="bestDishesList" class="dish-list"></div>
+                    </article>
+
+                    <article class="panel-card">
+                        <div class="panel-header">
+                            <div class="title-with-icon">
+                                <span class="mini-badge badge-slow"><i data-lucide="arrow-down-right" style="width:16px;height:16px"></i></span>
+                                <h2 class="panel-title">Top 5 bán chậm</h2>
+                            </div>
+                            <select class="select-control compact-select" onchange="updateDishRange('slow', this.value)">
+                                <option value="today">Hôm nay</option>
+                                <option value="7days" selected>7 ngày</option>
+                                <option value="30days">30 ngày</option>
+                            </select>
+                        </div>
+                        <div id="slowDishesList" class="dish-list"></div>
+                    </article>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <script>
+        if (window.lucide) {
+            lucide.createIcons();
+        }
+        const formatMoney = (val) => `${Number(val).toLocaleString('vi-VN')} đ`;
+
+        // 1. BIỂU ĐỒ DOANH THU
+        const revData7Days = {
+            labels: ['T2 02/12', 'T3 03/12', 'T4 04/12', 'T5 05/12', 'T6 06/12', 'T7 07/12', 'CN 08/12'],
+            revenues: [3200000, 4150000, 3800000, 4600000, 4450000, 5100000, 4850000],
+            orders: [41, 53, 49, 59, 57, 65, 62],
+            totalText: '30.150.000 đ',
+            diffText: '▲ 12%'
+        };
+
+        const revData30Days = {
+            labels: Array.from({ length: 30 }, (_, i) => `${i + 1}/11`),
+            revenues: [
+                3100000, 3450000, 3900000, 3600000, 4200000, 4800000, 5100000,
+                3300000, 3750000, 4050000, 3850000, 4400000, 4950000, 5250000,
+                3500000, 3950000, 4100000, 4300000, 4550000, 5050000, 5300000,
+                3400000, 3800000, 4250000, 4150000, 4700000, 4900000, 5150000,
+                4600000, 4850000
+            ],
+            orders: Array.from({ length: 30 }, (_, i) => 40 + (i % 7) * 4),
+            totalText: '126.400.000 đ',
+            diffText: '▲ 9%'
+        };
+
+        let currentRange = '7days';
+
+        function getRevenueDataset(range) {
+            const src = range === '7days' ? revData7Days : revData30Days;
+            const avg = src.revenues.reduce((a, b) => a + b, 0) / src.revenues.length;
+            const showAvg = document.getElementById('toggleAvg').checked;
+            const barColors = src.revenues.map((_, idx) =>
+                idx === src.revenues.length - 1 ? '#E8452C' : 'rgba(232, 69, 44, 0.25)'
+            );
+
+            const datasets = [{
+                label: 'Doanh thu',
+                type: range === '7days' ? 'bar' : 'line',
+                data: src.revenues,
+                backgroundColor: range === '7days' ? barColors : 'rgba(232, 69, 44, 0.12)',
+                borderColor: '#E8452C',
+                borderWidth: range === '7days' ? 0 : 2.5,
+                borderRadius: 6,
+                tension: 0.35,
+                fill: range === '30days',
+                pointRadius: range === '30days' ? 2 : 0
+            }];
+
+            if (showAvg) {
+                datasets.push({
+                    label: 'Trung bình',
+                    type: 'line',
+                    data: Array(src.revenues.length).fill(avg),
+                    borderColor: '#9CA3AF',
+                    borderWidth: 1.5,
+                    borderDash: [5, 5],
+                    pointRadius: 0,
+                    fill: false
+                });
+            }
+
+            return { labels: src.labels, datasets };
+        }
+
+        let revenueChart = null;
+        if (window.Chart) {
+            revenueChart = new Chart(document.getElementById('revenueChartCanvas').getContext('2d'), {
+                type: 'bar',
+                data: getRevenueDataset('7days'),
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label(ctx) {
+                                    if (ctx.dataset.label === 'Trung bình') {
+                                        return `Trung bình: ${formatMoney(Math.round(ctx.raw))}`;
+                                    }
+                                    const src = currentRange === '7days' ? revData7Days : revData30Days;
+                                    return [`Doanh thu: ${formatMoney(ctx.raw)}`, `Số đơn: ${src.orders[ctx.dataIndex]} đơn`];
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 7 } },
+                        y: {
+                            grid: { color: '#F3F4F6' },
+                            ticks: { callback: (v) => (!v ? '0' : `${(v / 1000000).toString().replace('.', ',')}tr`) }
+                        }
+                    }
+                }
+            });
+        }
+
+        function changeRevenueRange(range) {
+            currentRange = range;
+            const src = range === '7days' ? revData7Days : revData30Days;
+            document.getElementById('btnRange7').classList.toggle('active', range === '7days');
+            document.getElementById('btnRange30').classList.toggle('active', range === '30days');
+            document.getElementById('revenuePeriodTotal').textContent = src.totalText;
+            document.getElementById('revenueCompare').textContent = src.diffText;
+            if (revenueChart) {
+                revenueChart.data = getRevenueDataset(range);
+                revenueChart.update();
+            }
+        }
+
+        document.getElementById('toggleAvg').addEventListener('change', () => {
+            if (revenueChart) {
+                revenueChart.data = getRevenueDataset(currentRange);
+                revenueChart.update();
+            }
+        });
+
+        // 2. BIỂU ĐỒ KÊNH BÁN
+        const channels = [
+            { name: 'Tại quán', orders: 38, revenue: 3120000, color: '#E8452C' },
+            { name: 'Mang đi', orders: 14, revenue: 980000, color: '#F5A623' },
+            { name: 'Giao hàng', orders: 10, revenue: 750000, color: '#2563EB' }
+        ];
+        let channelMode = 'orders';
+
+        let channelChart = null;
+        if (window.Chart) {
+            channelChart = new Chart(document.getElementById('channelChartCanvas').getContext('2d'), {
+                type: 'doughnut',
+                data: {
+                    labels: channels.map(c => c.name),
+                    datasets: [{
+                        data: channels.map(c => c.orders),
+                        backgroundColor: channels.map(c => c.color),
+                        borderWidth: 2,
+                        borderColor: '#FFFFFF',
+                        hoverOffset: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '72%',
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label(ctx) {
+                                    const item = channels[ctx.dataIndex];
+                                    return ` ${item.name}: ${formatMoney(item.revenue)} (${item.orders} đơn)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function renderChannelLegend() {
+            const totalOrders = channels.reduce((s, c) => s + c.orders, 0);
+            const totalRev = channels.reduce((s, c) => s + c.revenue, 0);
+
+            document.getElementById('donutValue').textContent = channelMode === 'orders' ? `${totalOrders}` : '4,85tr';
+            document.getElementById('donutLabel').textContent = channelMode === 'orders' ? 'Tổng đơn' : 'Doanh thu';
+
+            document.getElementById('channelLegend').innerHTML = channels.map(c => {
+                const val = channelMode === 'orders' ? c.orders : c.revenue;
+                const total = channelMode === 'orders' ? totalOrders : totalRev;
+                const pct = Math.round((val / total) * 100);
+                const rightText = channelMode === 'orders' ? `${c.orders} đơn` : formatMoney(c.revenue);
+                return `
+                    <div class="legend-row">
+                        <div class="legend-left">
+                            <span class="legend-dot" style="background:${c.color}"></span>
+                            <span>${c.name}</span>
+                        </div>
+                        <div><strong>${rightText}</strong> · ${pct}%</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function changeChannelMode(mode) {
+            channelMode = mode;
+            document.getElementById('btnModeOrders').classList.toggle('active', mode === 'orders');
+            document.getElementById('btnModeRevenue').classList.toggle('active', mode === 'revenue');
+            if (channelChart) {
+                channelChart.data.datasets[0].data = channels.map(c => (mode === 'orders' ? c.orders : c.revenue));
+                channelChart.update();
+            }
+            renderChannelLegend();
+        }
+        renderChannelLegend();
+
+        // 3. TOP 5 BÁN CHẠY & BÁN CHẬM
+        const topDishes = {
+            best: [
+                { name: 'Mỳ hải sản', cat: 'Mỳ cay · Cấp 3', qty: 128, rev: 7040000, img: 'https://images.unsplash.com/photo-1569718212165-3a8278d5f624?w=100&h=100&fit=crop' },
+                { name: 'Mỳ bò', cat: 'Mỳ cay · Cấp 2', qty: 104, rev: 5408000, img: 'https://images.unsplash.com/photo-1552611052-33e04de081de?w=100&h=100&fit=crop' },
+                { name: 'Mỳ kim chi', cat: 'Mỳ cay · Cấp 1', qty: 91, rev: 5005000, img: 'https://images.unsplash.com/photo-1617093727343-374698b1b08d?w=100&h=100&fit=crop' },
+                { name: 'Trà đào', cat: 'Đồ uống', qty: 76, rev: 2128000, img: 'https://images.unsplash.com/photo-1556679343-c7306c1976bc?w=100&h=100&fit=crop' },
+                { name: 'Mỳ trứng', cat: 'Mỳ cay · Cấp 0', qty: 52, rev: 2340000, img: 'https://images.unsplash.com/photo-1585032226651-759b368d7246?w=100&h=100&fit=crop' }
+            ],
+            slow: [
+                { name: 'Combo 2 người', cat: 'Combo', qty: 12, rev: 1680000, img: 'https://images.unsplash.com/photo-1547592166-23ac45744acd?w=100&h=100&fit=crop' },
+                { name: 'Kimbap', cat: 'Món phụ', qty: 9, rev: 315000, img: 'https://images.unsplash.com/photo-1534422298391-e4f8c172dddb?w=100&h=100&fit=crop' },
+                { name: 'Chả cá', cat: 'Topping', qty: 7, rev: 175000, img: 'https://images.unsplash.com/photo-1626804475297-41608ea09aeb?w=100&h=100&fit=crop' },
+                { name: 'Nước cam', cat: 'Đồ uống', qty: 5, rev: 150000, img: 'https://images.unsplash.com/photo-1613478223719-2ab802602423?w=100&h=100&fit=crop' },
+                { name: 'Tokbokki', cat: 'Món phụ', qty: 3, rev: 135000, img: 'https://images.unsplash.com/photo-1635363638580-c2809d049eee?w=100&h=100&fit=crop' }
+            ]
+        };
+
+        function renderDishGroup(type, factor = 1) {
+            const items = topDishes[type].map(d => ({
+                ...d,
+                qtyCalc: Math.max(1, Math.round(d.qty * factor)),
+                revCalc: Math.round(d.rev * factor)
+            }));
+            const maxQty = Math.max(...items.map(i => i.qtyCalc));
+            const targetId = type === 'best' ? 'bestDishesList' : 'slowDishesList';
+
+            document.getElementById(targetId).innerHTML = items.map((item, idx) => {
+                const rankClass = idx < 3 ? `top-${idx + 1}` : '';
+                const widthPct = Math.round((item.qtyCalc / maxQty) * 100);
+                const barColor = type === 'best' ? '#E8452C' : '#F5A623';
+
+                return `
+                    <div class="dish-item">
+                        <span class="rank-pill ${rankClass}">${idx + 1}</span>
+                        <img src="${item.img}" alt="${item.name}" class="dish-thumb">
+                        <div class="dish-body">
+                            <div class="dish-row-top">
+                                <span>${item.name}</span>
+                                <span>${item.qtyCalc} phần</span>
+                            </div>
+                            <div class="dish-row-bottom">
+                                <span>${item.cat}</span>
+                                <div class="dish-bar-track">
+                                    <div class="dish-bar-fill" style="width:${widthPct}%; background:${barColor}"></div>
+                                </div>
+                                <span>${formatMoney(item.revCalc)}</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function updateDishRange(type, period) {
+            const factor = period === 'today' ? 0.2 : period === '30days' ? 4 : 1;
+            renderDishGroup(type, factor);
+        }
+        renderDishGroup('best', 1);
+        renderDishGroup('slow', 1);
+
+        // 4. CHUYỂN TRẠNG THÁI DEMO
+        function setDashboardState(state) {
+            const kpiNumbers = document.querySelectorAll('.kpi-number');
+            const tableMetric = document.getElementById('tableMetric');
+            const tablePctLabel = document.getElementById('tablePercentLabel');
+            const tableBar = document.getElementById('tableProgressBar');
+            const kitchenMetric = document.getElementById('kitchenMetric');
+            const kitchenWait = document.getElementById('kitchenWaitLabel');
+
+            kpiNumbers.forEach(el => el.classList.remove('skeleton'));
+
+            if (state === 'loading') {
+                kpiNumbers.forEach(el => el.classList.add('skeleton'));
+                return;
+            }
+
+            if (state === 'alert') {
+                tableMetric.textContent = '11 / 12 bàn';
+                tablePctLabel.textContent = '92%';
+                tableBar.style.width = '92%';
+                tableBar.className = 'progress-fill fill-danger';
+
+                kitchenMetric.textContent = '7 đơn';
+                kitchenMetric.classList.add('text-danger');
+                kitchenWait.textContent = 'Chờ lâu nhất: 18 phút';
+                kitchenWait.classList.add('text-danger');
+                return;
+            }
+
+            tableMetric.textContent = '7 / 12 bàn';
+            tablePctLabel.textContent = '58%';
+            tableBar.style.width = '58%';
+            tableBar.className = 'progress-fill fill-warning';
+
+            kitchenMetric.textContent = '5 đơn';
+            kitchenMetric.classList.remove('text-danger');
+            kitchenWait.textContent = 'Chờ lâu nhất: 12 phút';
+            kitchenWait.classList.remove('text-danger');
+        }
+    </script>
+</body>
+</html>
