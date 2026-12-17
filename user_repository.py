@@ -1,5 +1,6 @@
 from typing import Dict, List, Optional
 
+from exceptions import DuplicateEntityError, EntityNotFoundError, InvalidEntityError
 from user import User
 
 
@@ -19,8 +20,10 @@ class UserRepository:
             user.id = self._next_id
             user_id = self._next_id
             self._next_id += 1
+        elif not isinstance(user_id, int) or user_id <= 0:
+            raise InvalidEntityError("ID người dùng phải là số nguyên dương.")
         elif user_id in self._items:
-            raise ValueError(f"Người dùng với id={user_id} đã tồn tại.")
+            raise DuplicateEntityError(f"Người dùng với id={user_id} đã tồn tại.")
         else:
             self._next_id = max(self._next_id, user_id + 1)
 
@@ -48,8 +51,10 @@ class UserRepository:
 
     def update(self, user: User) -> User:
         user_id = getattr(user, "id", None)
-        if user_id is None or user_id not in self._items:
-            raise KeyError(f"Không tìm thấy người dùng với id={user_id}.")
+        if user_id is None or not isinstance(user_id, int) or user_id <= 0:
+            raise InvalidEntityError("ID người dùng phải là số nguyên dương.")
+        if user_id not in self._items:
+            raise EntityNotFoundError(f"Không tìm thấy người dùng với id={user_id}.")
         self._items[user_id] = user
         return user
 
