@@ -4,7 +4,7 @@ from decimal import Decimal
 from enum import Enum
 from typing import List, Optional
 
-from .order_detail import OrderDetail
+from order_detail import OrderDetail
 
 
 class OrderStatus(str, Enum):
