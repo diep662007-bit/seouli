@@ -31,9 +31,6 @@
 
 ## 1. Dashboard (Tổng quan)
 
-### Bố cục tổng thể
-
-![Bố cục tổng thể của Dashboard](images/bo-cuc-dashboard.png)
 
 ### Header của trang
 
