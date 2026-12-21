@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gọi món & KDS - Mỳ cay Seouly</title>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root{--brand:#E8452C;--brand-dark:#C93A22;--brand-soft:#FFF1EE;--ok:#2BA84A;--danger:#D93025;--text:#1F2937;--muted:#6B7280;--bg:#F7F7F8;--card:#FFFFFF;--border:#E5E7EB}
+    *{box-sizing:border-box}body{margin:0;font-family:"Be Vietnam Pro",Inter,sans-serif;background:var(--bg);color:var(--text)}
+    .app-shell{display:flex;min-height:100vh}.sidebar{width:230px;background:var(--card);border-right:1px solid var(--border);padding:18px 12px;display:flex;flex-direction:column;gap:8px;position:sticky;top:0;height:100vh}
+    .brand{display:flex;align-items:center;gap:10px;padding:0 8px 14px;border-bottom:1px solid var(--border);margin-bottom:4px}
+    .brand-badge{width:36px;height:36px;border-radius:10px;background:var(--brand);color:#fff;font-weight:800;display:grid;place-items:center}
+    .nav{display:block;padding:10px 12px;border-radius:10px;text-decoration:none;color:var(--text);font-size:14px;font-weight:500}
+    .nav.active{background:var(--brand-soft);color:var(--brand-dark);font-weight:700}
+    .main{flex:1;padding:22px;max-width:1400px;margin:0 auto;width:100%}
+    .topbar,.card{background:var(--card);border:1px solid var(--border);border-radius:14px}
+    .topbar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding:16px 20px;margin-bottom:18px}
+    .card{padding:18px}.btn{border:1px solid var(--border);background:#fff;color:var(--text);padding:8px 13px;border-radius:10px;font-weight:600;font-size:13px;cursor:pointer}
+    .btn-primary{background:var(--brand);border-color:var(--brand);color:#fff}.btn-primary:hover{background:var(--brand-dark)}
+    .pos{display:grid;grid-template-columns:2fr 1fr;gap:14px}.menu{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+    .item{border:1px solid var(--border);border-radius:12px;padding:12px;background:#fff}.item.off{opacity:.55}
+    .kds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
+    .toast{position:fixed;right:18px;bottom:18px;background:#111827;color:#fff;padding:10px 14px;border-radius:10px;font-size:13px;opacity:0;transition:.2s;pointer-events:none}.toast.show{opacity:1}
+    @media(max-width:1000px){.pos,.menu,.kds{grid-template-columns:1fr}}
+    @media(max-width:760px){.app-shell{flex-direction:column}.sidebar{width:100%;height:auto;position:static;flex-direction:row;flex-wrap:wrap}}
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-badge">S</div><div><div style="font-weight:800">Mỳ cay Seouly</div><div style="font-size:12px;color:var(--muted)">Quản lý quán</div></div></div>
+      <a class="nav" href="./dashboard.html">Tổng quan</a>
+      <a class="nav active" href="./goimon.html">Gọi món & KDS</a>
+      <a class="nav" href="./nhanvien.html">Nhân viên</a>
+    </aside>
+    <main class="main">
+      <header class="topbar">
+        <div><h1 style="margin:0;font-size:22px">Gọi món (POS) & Bếp (KDS)</h1><div style="font-size:13px;color:var(--muted)">Thanh toán cộng thẳng vào Tổng quan</div></div>
+        <div style="display:flex;gap:8px"><select id="orderType" class="btn"><option value="dineIn">Tại quán</option><option value="takeaway">Mang đi</option><option value="delivery">Giao hàng</option></select><input id="tableCode" class="btn" value="Bàn 05" style="width:96px" /></div>
+      </header>
+      <div class="pos">
+        <section class="card">
+          <div style="display:flex;gap:8px;margin-bottom:12px"><input id="q" class="btn" placeholder="Tìm món..." style="flex:1" /><select id="cat" class="btn"><option value="all">Tất cả</option><option>Mỳ</option><option>Topping</option><option>Đồ uống</option><option>Món phụ</option></select></div>
+          <div id="menuGrid" class="menu"></div>
+        </section>
+        <aside class="card">
+          <strong>Giỏ hàng</strong>
+          <div id="cart" style="min-height:120px;margin-top:8px"></div>
+          <div style="display:flex;gap:6px;margin:10px 0"><input id="voucher" class="btn" placeholder="Mã: SEOULY10" style="flex:1" /><button id="applyBtn" class="btn">Áp dụng</button></div>
+          <div style="display:flex;justify-content:space-between;font-size:13px"><span>Giảm giá</span><b id="disc">0đ</b></div>
+          <div style="display:flex;justify-content:space-between;font-size:17px;margin:6px 0 10px"><b>Tổng cộng</b><b id="total" style="color:var(--brand-dark)">0đ</b></div>
+          <input id="cash" type="number" class="btn" style="width:100%" placeholder="Tiền khách đưa" />
+          <div id="change" style="font-size:12px;color:var(--ok);font-weight:700;margin:6px 0"></div>
+          <div style="display:flex;gap:8px"><button id="sendBtn" class="btn" style="flex:1">Gửi bếp</button><button id="payBtn" class="btn btn-primary" style="flex:1">Thanh toán</button></div>
+        </aside>
+      </div>
+      <section id="kdsGrid" class="kds"></section>
+    </main>
+  </div>
+  <div id="toast" class="toast"></div>
+  <script>
+    const KEY="seouly_state_v1";
+    const DEF={updatedAt:"14:32",dashboard:{revenueToday:4850000,ordersToday:62,tablesBusy:7,tablesTotal:12,maxWaitMinutes:12,profitEst:1920000,revenue7d:[3100000,3650000,3420000,4180000,3950000,4520000,4850000],channelsOrders:{dineIn:38,takeaway:14,delivery:10},channelsRevenue:{dineIn:3120000,takeaway:1050000,delivery:680000},topSelling:[],topSlow:[]},menu:[{id:1,name:"Mỳ cay hải sản",cat:"Mỳ",price:49000,available:true,isNoodle:true},{id:2,name:"Mỳ cay bò Mỹ",cat:"Mỳ",price:52000,available:true,isNoodle:true},{id:3,name:"Mỳ cay kim chi",cat:"Mỳ",price:45000,available:true,isNoodle:true},{id:4,name:"Bò Mỹ thêm",cat:"Topping",price:15000,available:true,isNoodle:false},{id:5,name:"Trà đào cam sả",cat:"Đồ uống",price:25000,available:true,isNoodle:false},{id:6,name:"Kimbap chiên",cat:"Món phụ",price:35000,available:false,isNoodle:false}],kdsOrders:[{id:"DH-101",table:"Bàn 03",items:"Mỳ hải sản (Cấp 3)",wait:9,status:"Mới"},{id:"DH-102",table:"Bàn 07",items:"Mỳ bò Mỹ (Cấp 5)",wait:16,status:"Đang làm"}],staff:[]};
+    const load=()=>JSON.parse(localStorage.getItem(KEY)||"null")||JSON.parse(JSON.stringify(DEF));
+    const save=s=>{s.updatedAt=new Date().toTimeString().slice(0,5);localStorage.setItem(KEY,JSON.stringify(s));};
+    const vnd=n=>`${Number(n||0).toLocaleString("vi-VN")}đ`;
+    const toast=m=>{const el=document.getElementById("toast");el.textContent=m;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),2200);};
+    const state=load();let cart=[],rate=0;
+    function renderMenu(){
+      const q=document.getElementById("q").value.trim().toLowerCase(),cat=document.getElementById("cat").value;
+      const list=state.menu.filter(m=>(cat==="all"||m.cat===cat)&&m.name.toLowerCase().includes(q));
+      document.getElementById("menuGrid").innerHTML=list.map(m=>`<div class="item ${m.available?"":"off"}"><div style="font-size:12px;color:var(--muted)">${m.cat}</div><div style="font-weight:700;margin:4px 0">${m.name}</div><div style="color:var(--brand-dark);font-weight:700;margin-bottom:8px">${vnd(m.price)}</div><div style="display:flex;gap:6px"><button class="btn btn-primary" style="flex:1;padding:6px" onclick="addItem(${m.id})">Thêm</button><button class="btn" style="padding:6px" onclick="toggleM(${m.id})">${m.available?"Hết":"Mở"}</button></div></div>`).join("");
+    }
+    window.addItem=id=>{const m=state.menu.find(x=>x.id===id);if(!m?.available)return toast("Món tạm hết");let note="";if(m.isNoodle){const c=prompt("Cấp cay (0-7):","3");if(c===null)return;note=` · Cay ${Math.min(7,Math.max(0,+c||0))}`;}const ex=cart.find(x=>x.id===id&&x.note===note);if(ex)ex.qty++;else cart.push({id,name:m.name,price:m.price,qty:1,note});renderCart();};
+    window.toggleM=id=>{const m=state.menu.find(x=>x.id===id);m.available=!m.available;save(state);renderMenu();};
+    const totals=()=>{const sub=cart.reduce((s,x)=>s+x.price*x.qty,0),disc=Math.round(sub*rate);return{disc,total:sub-disc};};
+    function renderCart(){
+      const{disc,total}=totals();
+      document.getElementById("cart").innerHTML=cart.length?cart.map((x,i)=>`<div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px"><span><b>${x.name}</b>${x.note}<br><span style="color:var(--muted)">${x.qty} × ${vnd(x.price)}</span></span><button class="btn" style="padding:2px 8px" onclick="rm(${i})">X</button></div>`).join(""):`<div style="color:var(--muted);font-size:13px">Trống</div>`;
+      document.getElementById("disc").textContent=`-${vnd(disc)}`;document.getElementById("total").textContent=vnd(total);
+      const cash=+document.getElementById("cash").value||0;document.getElementById("change").textContent=cash?`Tiền thối: ${vnd(Math.max(0,cash-total))}`:"";
+    }
+    window.rm=i=>{cart.splice(i,1);renderCart();};
+    function renderKDS(){
+      document.getElementById("kdsGrid").innerHTML=["Mới","Đang làm","Xong"].map(st=>`<div class="card"><b>${st}</b>${state.kdsOrders.filter(o=>o.status===st).map(o=>`<div style="border:1px solid var(--border);border-radius:10px;padding:10px;margin-top:8px"><div style="display:flex;justify-content:space-between"><b>${o.id} · ${o.table}</b><span style="color:${o.wait>15?"var(--danger)":"var(--muted)"}">${o.wait}p</span></div><div style="font-size:13px;margin:4px 0">${o.items}</div><button class="btn" style="padding:4px 9px" onclick="nextK('${o.id}')">Đổi trạng thái</button></div>`).join("")||`<div style="color:var(--muted);font-size:13px;margin-top:8px">Trống</div>`}</div>`).join("");
+    }
+    window.nextK=id=>{const o=state.kdsOrders.find(x=>x.id===id),f=["Mới","Đang làm","Xong"];o.status=f[(f.indexOf(o.status)+1)%3];save(state);renderKDS();};
+    document.getElementById("applyBtn").onclick=()=>{rate=document.getElementById("voucher").value.trim().toUpperCase()==="SEOULY10"?0.1:0;renderCart();toast(rate?"Giảm 10%":"Mã sai");};
+    document.getElementById("cash").oninput=renderCart;
+    document.getElementById("sendBtn").onclick=()=>{if(!cart.length)return toast("Giỏ trống");state.kdsOrders.unshift({id:`DH-${Math.floor(200+Math.random()*799)}`,table:document.getElementById("tableCode").value||"Mang đi",items:cart.map(x=>`${x.name}${x.note} x${x.qty}`).join(", "),wait:0,status:"Mới"});save(state);renderKDS();toast("Đã gửi bếp");};
+    document.getElementById("payBtn").onclick=()=>{const{total}=totals();if(!total)return toast("Chưa có món");const t=document.getElementById("orderType").value;state.dashboard.revenueToday+=total;state.dashboard.ordersToday++;state.dashboard.profitEst+=Math.round(total*.4);state.dashboard.channelsOrders[t]++;state.dashboard.channelsRevenue[t]+=total;save(state);cart=[];rate=0;document.getElementById("cash").value="";renderCart();toast(`Đã thanh toán ${vnd(total)}`);};
+    document.getElementById("q").oninput=renderMenu;document.getElementById("cat").onchange=renderMenu;
+    renderMenu();renderCart();renderKDS();
+  </script>
+</body>
+</html>
