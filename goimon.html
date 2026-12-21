@@ -1,0 +1,459 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gọi món & KDS - Mỳ cay Seouly</title>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root{--brand:#E8452C;--brand-dark:#C93A22;--brand-soft:#FFF1EE;--accent:#F5A623;--ok:#2BA84A;--warn:#F5A623;--danger:#D93025;--text:#1F2937;--muted:#6B7280;--bg:#F7F7F8;--card:#FFFFFF;--border:#E5E7EB}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:"Be Vietnam Pro",Inter,sans-serif;background:var(--bg);color:var(--text)}
+    .app-shell{display:flex;min-height:100vh}
+    .sidebar{width:235px;background:var(--card);border-right:1px solid var(--border);padding:18px 12px;display:flex;flex-direction:column;gap:8px;position:sticky;top:0;height:100vh}
+    .brand{display:flex;align-items:center;gap:10px;padding:0 8px 14px;border-bottom:1px solid var(--border);margin-bottom:4px}
+    .brand-badge{width:36px;height:36px;border-radius:10px;background:var(--brand);color:#fff;font-weight:800;display:grid;place-items:center}
+    .nav{display:block;padding:10px 12px;border-radius:10px;text-decoration:none;color:var(--text);font-size:14px;font-weight:500}
+    .nav.active{background:var(--brand-soft);color:var(--brand-dark);font-weight:700}
+    .main{flex:1;padding:22px;max-width:1440px;margin:0 auto;width:100%}
+    .topbar,.card,.kpi{background:var(--card);border:1px solid var(--border);border-radius:14px}
+    .topbar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding:16px 20px;margin-bottom:18px}
+    .card{padding:18px}
+    .btn{border:1px solid var(--border);background:#fff;color:var(--text);padding:8px 13px;border-radius:10px;font-weight:600;font-size:13px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+    .btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+    .btn.soft{background:var(--brand-soft);border-color:#FECACA;color:var(--brand-dark)}
+    .btn.ok{background:#ECFDF5;border-color:#A7F3D0;color:#065F46}
+    .btn.danger{background:#FEF2F2;border-color:#FECACA;color:var(--danger)}
+    .grid-kpi{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:16px}
+    .kpi{padding:15px}
+    .kpi-val{font-size:24px;font-weight:800;margin:6px 0 4px}
+    .kpi-sub{font-size:12px;color:var(--muted)}
+    .grid-2{display:grid;grid-template-columns:2fr 1fr;gap:14px;margin-bottom:16px}
+    .grid-pos{display:grid;grid-template-columns:1.6fr 1fr;gap:14px;margin-bottom:16px}
+    .grid-eq{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+    .track{height:7px;background:#E5E7EB;border-radius:999px;overflow:hidden;margin-top:8px}
+    .fill{height:100%;border-radius:999px}
+    .tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+    .tab{padding:8px 14px;border-radius:10px;border:1px solid var(--border);background:#fff;font-weight:600;font-size:13px;cursor:pointer}
+    .tab.active{background:var(--brand-soft);border-color:var(--brand);color:var(--brand-dark)}
+    table{width:100%;border-collapse:collapse;font-size:13px}
+    th,td{padding:10px 8px;border-bottom:1px solid var(--border);text-align:left;vertical-align:middle}
+    th{color:var(--muted);font-weight:700;background:#FAFAFA}
+    .badge{display:inline-block;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700}
+    .b-ok{background:#DCFCE7;color:#166534}
+    .b-warn{background:#FEF3C7;color:#92400E}
+    .b-bad{background:#FEE2E2;color:#991B1B}
+    .b-info{background:#DBEAFE;color:#1E40AF}
+    .input,select,textarea{border:1px solid var(--border);border-radius:10px;padding:8px 10px;font-family:inherit;font-size:13px;background:#fff;color:var(--text)}
+    .menu-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+    .menu-item{border:1px solid var(--border);border-radius:12px;padding:12px;background:#fff;display:flex;flex-direction:column;gap:8px}
+    .menu-item.off{opacity:.55}
+    .chip{border:1px solid var(--border);background:#fff;padding:5px 9px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer}
+    .chip.active{background:var(--brand);border-color:var(--brand);color:#fff}
+    .kds-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+    .kds-card{border:1px solid var(--border);border-radius:12px;padding:14px;background:#fff}
+    .modal-bg{position:fixed;inset:0;background:rgba(17,24,39,.45);display:none;align-items:center;justify-content:center;padding:16px;z-index:50}
+    .modal-bg.open{display:flex}
+    .modal{background:#fff;border-radius:14px;max-width:560px;width:100%;padding:20px;border:1px solid var(--border);max-height:90vh;overflow:auto}
+    .toast{position:fixed;right:18px;bottom:18px;background:#111827;color:#fff;padding:10px 14px;border-radius:10px;font-size:13px;opacity:0;transition:.2s;pointer-events:none;z-index:80}
+    .toast.show{opacity:1}
+    @media print{.sidebar,.topbar,.tabs,.no-print{display:none!important}.main{padding:0;max-width:none}}
+    @media(max-width:1100px){.grid-kpi{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-2,.grid-pos,.grid-eq{grid-template-columns:1fr}}
+    @media(max-width:760px){.app-shell{flex-direction:column}.sidebar{width:100%;height:auto;position:static;flex-direction:row;flex-wrap:wrap}}
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-badge">S</div><div><div style="font-weight:800">Mỳ cay Seouly</div><div style="font-size:12px;color:var(--muted)">Quản lý quán · v2</div></div></div>
+      <a class="nav " href="./dashboard.html">Tổng quan & Báo cáo</a>
+      <a class="nav active" href="./goimon.html">Gọi món & KDS</a>
+      <a class="nav " href="./nhanvien.html">Nhân viên</a>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <h1 style="margin:0;font-size:22px">Gọi món (POS) & Bếp (KDS)</h1>
+          <div id="posSub" style="font-size:13px;color:var(--muted)"></div>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button class="btn soft" onclick="switchView('pos')">POS</button>
+          <button class="btn" onclick="switchView('kds')">Màn hình KDS</button>
+          <button class="btn" onclick="switchView('history')">Lịch sử đơn</button>
+        </div>
+      </header>
+
+      <section id="view-pos">
+        <div class="grid-pos">
+          <div class="card">
+            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px">
+              <div id="catChips" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+              <input id="searchMenu" class="input" placeholder="Tìm món..." style="margin-left:auto;min-width:180px" />
+            </div>
+            <div id="menuGrid" class="menu-grid"></div>
+          </div>
+
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+              <strong>Giỏ hàng</strong>
+              <select id="orderChannel" class="input">
+                <option>Tại quán</option><option>Mang đi</option><option>Giao hàng</option>
+              </select>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">
+              <select id="orderTable" class="input">
+                <option>Bàn 01</option><option>Bàn 02</option><option>Bàn 03</option><option>Bàn 04</option>
+                <option>Bàn 05</option><option>Bàn 06</option><option>Bàn 07</option><option>Bàn 08</option>
+                <option>Bàn 09</option><option>Bàn 10</option><option>Bàn 11</option><option>Bàn 12</option>
+              </select>
+              <select id="payMethod" class="input">
+                <option>Tiền mặt</option><option>Chuyển khoản</option><option>QR</option><option>Thẻ</option>
+              </select>
+            </div>
+            <div id="cartList" style="min-height:140px;border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:8px 0"></div>
+            <div style="margin-top:10px;display:flex;gap:8px">
+              <input id="voucherCode" class="input" placeholder="Mã KM (VD: SEOULY10)" style="flex:1" />
+              <button class="btn" onclick="renderCart()">Áp dụng</button>
+            </div>
+            <div id="cartSummary" style="margin-top:12px;font-size:13px"></div>
+            <div style="margin-top:10px">
+              <label style="font-size:12px;color:var(--muted)">Tiền khách đưa (nếu tiền mặt)</label>
+              <input id="cashGiven" type="number" class="input" style="width:100%;margin-top:4px" placeholder="0" oninput="renderCart()" />
+            </div>
+            <div style="display:flex;gap:8px;margin-top:12px">
+              <button class="btn" style="flex:1" onclick="sendToKds()">Gửi bếp (KDS)</button>
+              <button class="btn primary" style="flex:1" onclick="checkout()">Thanh toán</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="view-kds" style="display:none">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+            <strong>Hàng chờ bếp (KDS)</strong>
+            <span style="font-size:12px;color:var(--muted)">Mới → Đang làm → Xong</span>
+          </div>
+          <div id="kdsGrid" class="kds-grid"></div>
+        </div>
+      </section>
+
+      <section id="view-history" style="display:none">
+        <div class="card">
+          <strong>Đơn đã thanh toán gần đây</strong>
+          <div style="overflow:auto;margin-top:10px"><table><thead><tr><th>Mã</th><th>Thời gian</th><th>Kênh / Bàn</th><th>Thanh toán</th><th>Tổng tiền</th></tr></thead><tbody id="histBody"></tbody></table></div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <div id="toast" class="toast"></div>
+  <script>
+
+    const KEY = "seouly_state_v2";
+    const LEGACY_KEYS = ["seouly_state_v1"];
+    const MENU_META = {
+      "Mỳ cay hải sản": { cat: "Mỳ", price: 59000, cost: 25000, isNoodle: true, available: true },
+      "Mỳ cay bò Mỹ": { cat: "Mỳ", price: 55000, cost: 24000, isNoodle: true, available: true },
+      "Mỳ cay gà": { cat: "Mỳ", price: 49000, cost: 19000, isNoodle: true, available: true },
+      "Mỳ cay kim chi": { cat: "Mỳ", price: 45000, cost: 17000, isNoodle: true, available: true },
+      "Mỳ trứng": { cat: "Mỳ", price: 39000, cost: 15000, isNoodle: true, available: true },
+      "Xúc xích thêm": { cat: "Topping", price: 10000, cost: 5000, isNoodle: false, available: true },
+      "Phô mai": { cat: "Topping", price: 12000, cost: 6000, isNoodle: false, available: true },
+      "Bò Mỹ thêm": { cat: "Topping", price: 15000, cost: 7000, isNoodle: false, available: true },
+      "Chả cá Hàn": { cat: "Topping", price: 25000, cost: 11000, isNoodle: false, available: true },
+      "Trà đào cam sả": { cat: "Đồ uống", price: 25000, cost: 8000, isNoodle: false, available: true },
+      "Coca": { cat: "Đồ uống", price: 15000, cost: 9000, isNoodle: false, available: true },
+      "Nước cam": { cat: "Đồ uống", price: 25000, cost: 10000, isNoodle: false, available: true },
+      "Kimbap chiên": { cat: "Món phụ", price: 35000, cost: 14000, isNoodle: false, available: true },
+      "Tokbokki": { cat: "Món phụ", price: 35000, cost: 15000, isNoodle: false, available: true },
+      "Combo mỳ + trà": { cat: "Combo", price: 65000, cost: 30000, isNoodle: true, available: true },
+      "Combo 2 người": { cat: "Combo", price: 129000, cost: 62000, isNoodle: true, available: true }
+    };
+    const PROMOS = {
+      "Giờ vàng buổi chiều": { type: "Khung giờ vàng", status: "Đang chạy", desc: "Giảm 20% (14:00–16:00, T2–T6)" },
+      "Cuối tuần mua 1 tặng 1": { type: "Mua 1 tặng 1", status: "Đang chạy", desc: "Mỳ cay cuối tuần" },
+      "Giảm 5.000đ mỳ gà": { type: "Giảm theo món", status: "Đang chạy", desc: "Giảm 5.000đ/phần" },
+      "SEOULY10": { type: "Mã voucher", status: "Đang chạy", desc: "Giảm 10% tổng đơn" }
+    };
+    function seededRand(seed){ let s = seed % 2147483647; if(s<=0) s+=2147483646; return ()=> (s = s*16807 % 2147483647)/2147483647; }
+    function isoDaysAgo(n){ const d = new Date(); d.setDate(d.getDate()-n); return d.toISOString().slice(0,10); }
+    function buildSampleOrders(){
+      const r = seededRand(42);
+      const names = Object.keys(MENU_META);
+      const channels = ["Tại quán", "Mang đi", "Giao hàng"];
+      const weights = [0.6, 0.25, 0.15];
+      const pays = ["Tiền mặt", "Chuyển khoản", "QR", "Thẻ"];
+      const orders = [];
+      let seq = 1;
+      for(let day=35; day>=0; day--){
+        const dateStr = isoDaysAgo(day);
+        const dObj = new Date(dateStr + "T12:00:00");
+        const isWeekend = dObj.getDay()===0 || dObj.getDay()===6;
+        const count = day===0 ? 18 : Math.floor(8 + r()*10);
+        for(let k=0; k<count; k++){
+          seq++;
+          const hour = 10 + Math.floor(r()*12);
+          const min = Math.floor(r()*60);
+          const timeStr = `${String(hour).padStart(2,"0")}:${String(min).padStart(2,"0")}`;
+          const rndCh = r();
+          const channel = rndCh < weights[0] ? channels[0] : (rndCh < weights[0]+weights[1] ? channels[1] : channels[2]);
+          const paid = r() > 0.03;
+          const payment = pays[Math.floor(r()*pays.length)];
+          const table = channel === "Tại quán" ? `Bàn ${String(1+Math.floor(r()*12)).padStart(2,"0")}` : channel;
+          const itemCount = 1 + Math.floor(r()*3);
+          const items = [];
+          for(let m=0; m<itemCount; m++){
+            const name = names[Math.floor(r()*names.length)];
+            const meta = MENU_META[name];
+            const qty = 1 + Math.floor(r()*2);
+            const spice = meta.isNoodle ? Math.floor(r()*8) : null;
+            let promo = null, discount = 0;
+            if(name === "Mỳ cay gà"){ promo = "Giảm 5.000đ mỳ gà"; discount = 5000*qty; }
+            else if(meta.cat === "Mỳ" && isWeekend && r() < 0.2){ promo = "Cuối tuần mua 1 tặng 1"; discount = meta.price; }
+            else if(!isWeekend && hour>=14 && hour<16 && r() < 0.35){ promo = "Giờ vàng buổi chiều"; discount = Math.round(meta.price*qty*0.2); }
+            items.push({ name, cat: meta.cat, price: meta.price, cost: meta.cost, qty, spice, note: "", promo, discount });
+          }
+          const subtotal = items.reduce((a,b)=>a+b.price*b.qty,0);
+          const itemDisc = items.reduce((a,b)=>a+b.discount,0);
+          const voucherDisc = (day%5===0 && k===0) ? Math.round((subtotal-itemDisc)*0.1) : 0;
+          const promoCode = voucherDisc>0 ? "SEOULY10" : (items.find(x=>x.promo)?.promo || null);
+          const discountTotal = itemDisc + voucherDisc;
+          const total = Math.max(0, subtotal - discountTotal);
+          const costTotal = items.reduce((a,b)=>a+b.cost*b.qty,0);
+          orders.push({
+            id: `HD${String(seq).padStart(5,"0")}`,
+            date: dateStr, time: timeStr, channel, table, payment,
+            status: paid ? "Đã thanh toán" : "Đã hủy",
+            promoCode, subtotal, discount: discountTotal, total, costTotal,
+            profit: total - costTotal, items
+          });
+        }
+      }
+      return orders;
+    }
+    const DEF = {
+      updatedAt: new Date().toTimeString().slice(0,5),
+      tablesTotal: 12,
+      tablesBusy: 7,
+      maxWaitMinutes: 16,
+      menu: Object.entries(MENU_META).map(([name, m], idx)=>({ id: idx+1, name, ...m })),
+      kdsOrders: [
+        { id: "DH-101", table: "Bàn 03", channel: "Tại quán", wait: 9, status: "Mới", items: [{ name:"Mỳ cay hải sản", qty:1, spice:3, note:"Ít hành", price:59000, cost:25000 }] },
+        { id: "DH-102", table: "Bàn 07", channel: "Tại quán", wait: 16, status: "Đang làm", items: [{ name:"Mỳ cay bò Mỹ", qty:1, spice:5, note:"Thêm phô mai", price:55000, cost:24000 }, { name:"Phô mai", qty:1, spice:null, note:"", price:12000, cost:6000 }] }
+      ],
+      orders: buildSampleOrders(),
+      staff: [
+        { id:1, name:"Nguyễn Minh Anh", role:"Quản lý", phone:"0901234567", shift:"Sáng", status:"Đang làm", rate:32000, hours:160, bonus:500000 },
+        { id:2, name:"Trần Quốc Bảo", role:"Thu ngân", phone:"0912345678", shift:"Chiều", status:"Đang làm", rate:28000, hours:152, bonus:200000 },
+        { id:3, name:"Lê Thu Hà", role:"Bếp", phone:"0923456789", shift:"Tối", status:"Đi trễ", rate:30000, hours:144, bonus:0 },
+        { id:4, name:"Phạm Gia Huy", role:"Phục vụ", phone:"0934567890", shift:"Sáng", status:"Nghỉ", rate:24000, hours:120, bonus:0 }
+      ],
+      rbac: {
+        "Quản lý": { dashboard:true, pos:true, kds:true, staff:true, refund:true, export:true },
+        "Thu ngân": { dashboard:true, pos:true, kds:false, staff:false, refund:true, export:true },
+        "Bếp":      { dashboard:false, pos:false, kds:true, staff:false, refund:false, export:false },
+        "Phục vụ": { dashboard:false, pos:true, kds:true, staff:false, refund:false, export:false }
+      }
+    };
+    function loadState(){
+      try{
+        const raw = localStorage.getItem(KEY);
+        if(raw) return JSON.parse(raw);
+        for(const lk of LEGACY_KEYS){
+          const old = localStorage.getItem(lk);
+          if(old){
+            const p = JSON.parse(old);
+            const merged = JSON.parse(JSON.stringify(DEF));
+            if(Array.isArray(p.kdsOrders) && p.kdsOrders.length){
+              merged.kdsOrders = p.kdsOrders.map((o,i)=> typeof o.items==="string"
+                ? { id:o.id||`DH-${200+i}`, table:o.table||"Bàn 01", channel:"Tại quán", wait:o.wait||5, status:o.status||"Mới", items:[{name:o.items,qty:1,spice:null,note:"",price:49000,cost:20000}] }
+                : o);
+            }
+            if(Array.isArray(p.staff) && p.staff.length) merged.staff = p.staff;
+            if(p.dashboard){ merged.tablesBusy = p.dashboard.tablesBusy ?? merged.tablesBusy; merged.tablesTotal = p.dashboard.tablesTotal ?? merged.tablesTotal; }
+            return merged;
+          }
+        }
+      }catch(e){}
+      return JSON.parse(JSON.stringify(DEF));
+    }
+    function saveState(s){
+      s.updatedAt = new Date().toTimeString().slice(0,5);
+      localStorage.setItem(KEY, JSON.stringify(s));
+    }
+    const vnd = n => `${Math.round(Number(n||0)).toLocaleString("vi-VN")}đ`;
+    function toast(m){
+      const el = document.getElementById("toast");
+      if(!el) return;
+      el.textContent = m; el.classList.add("show");
+      clearTimeout(window.__t); window.__t = setTimeout(()=>el.classList.remove("show"), 2300);
+    }
+    function csvEscape(v){ const s = String(v ?? ""); return /[",\n]/.test(s) ? `"${s.replace(/"/g,'""')}"` : s; }
+    function downloadCSV(filename, headers, rows){
+      const bom = "\uFEFF";
+      const lines = [headers.map(csvEscape).join(","), ...rows.map(r=>r.map(csvEscape).join(","))];
+      const blob = new Blob([bom + lines.join("\n")], { type:"text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a"); a.href = url; a.download = filename; a.click();
+      URL.revokeObjectURL(url);
+    }
+    function todayStr(){ return new Date().toISOString().slice(0,10); }
+    function shiftDate(iso, delta){ const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate()+delta); return d.toISOString().slice(0,10); }
+
+    let state = loadState();
+    if(!localStorage.getItem(KEY)) saveState(state);
+    let activeCat = "Tất cả", cart = [];
+    const CATS = ["Tất cả","Mỳ","Topping","Đồ uống","Món phụ","Combo"];
+
+    function switchView(v){
+      ["pos","kds","history"].forEach(k=> document.getElementById("view-"+k).style.display = k===v?"block":"none");
+      renderAll();
+    }
+    function renderCats(){
+      document.getElementById("catChips").innerHTML = CATS.map(c=>`<button class="chip ${c===activeCat?"active":""}" onclick="setCat('${c}')">${c}</button>`).join("");
+    }
+    window.setCat = c => { activeCat = c; renderCats(); renderMenu(); };
+
+    function renderMenu(){
+      const q = document.getElementById("searchMenu").value.trim().toLowerCase();
+      const list = state.menu.filter(m => (activeCat==="Tất cả" || m.cat===activeCat) && (!q || m.name.toLowerCase().includes(q)));
+      document.getElementById("menuGrid").innerHTML = list.map(m=>`
+        <div class="menu-item ${m.available?"":"off"}">
+          <div style="display:flex;justify-content:space-between;align-items:start">
+            <div><b>${m.name}</b><div style="font-size:12px;color:var(--muted)">${m.cat}</div></div>
+            <span class="badge ${m.available?"b-ok":"b-bad"}">${m.available?"Còn":"Hết"}</span>
+          </div>
+          <div style="font-weight:700;color:var(--brand-dark)">${vnd(m.price)}</div>
+          ${m.isNoodle?`
+            <div style="display:flex;flex-wrap:wrap;gap:4px">
+              ${[0,1,2,3,4,5,6,7].map(lv=>`<button class="chip" onclick="addItem(${m.id},${lv})">Cấp ${lv}</button>`).join("")}
+            </div>`:
+            `<button class="btn primary" ${m.available?"":"disabled"} onclick="addItem(${m.id},null)">+ Thêm vào giỏ</button>`}
+        </div>`).join("");
+    }
+    window.addItem = (id, spice) => {
+      const m = state.menu.find(x=>x.id===id); if(!m || !m.available) return;
+      const ex = cart.find(x=>x.id===id && x.spice===spice);
+      if(ex) ex.qty++;
+      else cart.push({ id:m.id, name:m.name, cat:m.cat, price:m.price, cost:m.cost, isNoodle:m.isNoodle, spice, qty:1, note:"" });
+      renderCart(); toast(`Đã thêm ${m.name}`);
+    };
+    window.chgQty = (idx, d) => { cart[idx].qty += d; if(cart[idx].qty<=0) cart.splice(idx,1); renderCart(); };
+    window.setNote = (idx, v) => { cart[idx].note = v; };
+
+    function calcCart(){
+      const subtotal = cart.reduce((a,b)=>a+b.price*b.qty,0);
+      let promoDisc = 0;
+      const hour = new Date().getHours();
+      const isWeekend = [0,6].includes(new Date().getDay());
+      cart.forEach(it=>{
+        if(it.name === "Mỳ cay gà") promoDisc += 5000*it.qty;
+        else if(!isWeekend && hour>=14 && hour<16) promoDisc += Math.round(it.price*it.qty*0.2);
+      });
+      const code = document.getElementById("voucherCode").value.trim().toUpperCase();
+      const voucherDisc = code==="SEOULY10" ? Math.round((subtotal-promoDisc)*0.1) : 0;
+      const discount = promoDisc + voucherDisc;
+      const total = Math.max(0, subtotal - discount);
+      const costTotal = cart.reduce((a,b)=>a+b.cost*b.qty,0);
+      return { subtotal, discount, total, costTotal, code };
+    }
+
+    function renderCart(){
+      const el = document.getElementById("cartList");
+      if(!cart.length){ el.innerHTML = `<div style="color:var(--muted);font-size:13px;padding:12px 0">Chưa có món nào trong giỏ.</div>`; }
+      else {
+        el.innerHTML = cart.map((it,i)=>`
+          <div style="padding:6px 0;border-bottom:1px dashed var(--border)">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <div><b>${it.name}</b> ${it.spice!=null?`<span class="badge b-warn">Cấp ${it.spice}</span>`:""}</div>
+              <div style="display:flex;align-items:center;gap:6px">
+                <button class="chip" onclick="chgQty(${i},-1)">-</button>
+                <b>${it.qty}</b>
+                <button class="chip" onclick="chgQty(${i},1)">+</button>
+              </div>
+            </div>
+            <input class="input" style="width:100%;margin-top:4px;padding:5px 8px;font-size:12px" placeholder="Ghi chú (ít hành, không cay...)" value="${it.note}" oninput="setNote(${i},this.value)" />
+          </div>`).join("");
+      }
+      const { subtotal, discount, total } = calcCart();
+      const cash = Number(document.getElementById("cashGiven").value || 0);
+      const change = Math.max(0, cash - total);
+      document.getElementById("cartSummary").innerHTML = `
+        <div style="display:flex;justify-content:space-between"><span>Tạm tính</span><span>${vnd(subtotal)}</span></div>
+        <div style="display:flex;justify-content:space-between;color:var(--ok)"><span>Giảm giá / KM</span><span>-${vnd(discount)}</span></div>
+        <div style="display:flex;justify-content:space-between;font-size:16px;font-weight:800;margin-top:4px"><span>Thanh toán</span><span style="color:var(--brand-dark)">${vnd(total)}</span></div>
+        ${document.getElementById("payMethod").value==="Tiền mặt"?`<div style="display:flex;justify-content:space-between;color:var(--muted);margin-top:2px"><span>Tiền thối</span><b>${vnd(change)}</b></div>`:""}`;
+    }
+
+    window.sendToKds = () => {
+      if(!cart.length) return toast("Giỏ hàng trống");
+      const ch = document.getElementById("orderChannel").value;
+      const tbl = ch==="Tại quán" ? document.getElementById("orderTable").value : ch;
+      state.kdsOrders.push({
+        id: "DH-" + Math.floor(100 + Math.random()*900),
+        table: tbl, channel: ch, wait: 0, status: "Mới",
+        items: JSON.parse(JSON.stringify(cart))
+      });
+      saveState(state); toast("Đã gửi đơn xuống bếp (KDS)");
+    };
+
+    window.checkout = () => {
+      if(!cart.length) return toast("Giỏ hàng trống");
+      const { subtotal, discount, total, costTotal, code } = calcCart();
+      const ch = document.getElementById("orderChannel").value;
+      const tbl = ch==="Tại quán" ? document.getElementById("orderTable").value : ch;
+      const pay = document.getElementById("payMethod").value;
+      const now = new Date();
+      state.orders.unshift({
+        id: "HD" + String(state.orders.length + 10001),
+        date: todayStr(), time: now.toTimeString().slice(0,5),
+        channel: ch, table: tbl, payment: pay, status: "Đã thanh toán",
+        promoCode: code || (cart.find(x=>x.name==="Mỳ cay gà") ? "Giảm 5.000đ mỳ gà" : null),
+        subtotal, discount, total, costTotal, profit: total - costTotal,
+        items: JSON.parse(JSON.stringify(cart))
+      });
+      cart = []; document.getElementById("voucherCode").value = ""; document.getElementById("cashGiven").value = "";
+      saveState(state); renderCart(); renderHistory(); toast("Đã thanh toán & đồng bộ Tổng quan");
+    };
+
+    function renderKds(){
+      document.getElementById("kdsGrid").innerHTML = state.kdsOrders.map((o,idx)=>`
+        <div class="kds-card">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <b>${o.id} · ${o.table}</b>
+            <span class="badge ${o.status==="Mới"?"b-info":o.status==="Đang làm"?"b-warn":"b-ok"}">${o.status}</span>
+          </div>
+          <div style="font-size:12px;color:${o.wait>15?"var(--danger)":"var(--muted)"};margin:4px 0 8px">Chờ ${o.wait} phút · ${o.channel}</div>
+          ${o.items.map(it=>`<div style="font-size:13px;margin-bottom:3px">• <b>${it.name}</b> ×${it.qty} ${it.spice!=null?`(Cấp ${it.spice})`:""} ${it.note?`<i style="color:var(--muted)">- ${it.note}</i>`:""}</div>`).join("")}
+          <div style="display:flex;gap:6px;margin-top:10px">
+            ${o.status!=="Xong"?`<button class="btn primary" onclick="advanceKds(${idx})">${o.status==="Mới"?"Bắt đầu làm":"Hoàn tất"}</button>`:""}
+            <button class="btn" onclick="removeKds(${idx})">Xóa</button>
+          </div>
+        </div>`).join("") || `<div style="color:var(--muted)">Không có đơn chờ bếp.</div>`;
+    }
+    window.advanceKds = idx => {
+      const o = state.kdsOrders[idx];
+      o.status = o.status==="Mới" ? "Đang làm" : "Xong";
+      saveState(state); renderKds();
+    };
+    window.removeKds = idx => { state.kdsOrders.splice(idx,1); saveState(state); renderKds(); };
+
+    function renderHistory(){
+      const paid = state.orders.filter(o=>o.status==="Đã thanh toán").slice(0,30);
+      document.getElementById("histBody").innerHTML = paid.map(o=>`
+        <tr><td><b>${o.id}</b></td><td>${o.date} ${o.time}</td><td>${o.channel} · ${o.table}</td><td>${o.payment}</td><td><b>${vnd(o.total)}</b></td></tr>`).join("");
+    }
+
+    function renderAll(){
+      document.getElementById("posSub").textContent = `Đồng bộ localStorage (${KEY}) · ${state.kdsOrders.length} đơn đang chờ bếp`;
+      renderCats(); renderMenu(); renderCart(); renderKds(); renderHistory();
+    }
+    document.getElementById("searchMenu").addEventListener("input", renderMenu);
+    document.getElementById("payMethod").addEventListener("change", renderCart);
+    if(location.hash === "#kds") switchView("kds");
+    else renderAll();
+  </script>
+</body>
+</html>
