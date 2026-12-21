@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nhân viên - Mỳ cay Seouly</title>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root{--brand:#E8452C;--brand-dark:#C93A22;--brand-soft:#FFF1EE;--accent:#F5A623;--ok:#2BA84A;--warn:#F5A623;--danger:#D93025;--text:#1F2937;--muted:#6B7280;--bg:#F7F7F8;--card:#FFFFFF;--border:#E5E7EB}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:"Be Vietnam Pro",Inter,sans-serif;background:var(--bg);color:var(--text)}
+    .app-shell{display:flex;min-height:100vh}
+    .sidebar{width:235px;background:var(--card);border-right:1px solid var(--border);padding:18px 12px;display:flex;flex-direction:column;gap:8px;position:sticky;top:0;height:100vh}
+    .brand{display:flex;align-items:center;gap:10px;padding:0 8px 14px;border-bottom:1px solid var(--border);margin-bottom:4px}
+    .brand-badge{width:36px;height:36px;border-radius:10px;background:var(--brand);color:#fff;font-weight:800;display:grid;place-items:center}
+    .nav{display:block;padding:10px 12px;border-radius:10px;text-decoration:none;color:var(--text);font-size:14px;font-weight:500}
+    .nav.active{background:var(--brand-soft);color:var(--brand-dark);font-weight:700}
+    .main{flex:1;padding:22px;max-width:1440px;margin:0 auto;width:100%}
+    .topbar,.card,.kpi{background:var(--card);border:1px solid var(--border);border-radius:14px}
+    .topbar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding:16px 20px;margin-bottom:18px}
+    .card{padding:18px}
+    .btn{border:1px solid var(--border);background:#fff;color:var(--text);padding:8px 13px;border-radius:10px;font-weight:600;font-size:13px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+    .btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+    .btn.soft{background:var(--brand-soft);border-color:#FECACA;color:var(--brand-dark)}
+    .btn.ok{background:#ECFDF5;border-color:#A7F3D0;color:#065F46}
+    .btn.danger{background:#FEF2F2;border-color:#FECACA;color:var(--danger)}
+    .grid-kpi{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:16px}
+    .kpi{padding:15px}
+    .kpi-val{font-size:24px;font-weight:800;margin:6px 0 4px}
+    .kpi-sub{font-size:12px;color:var(--muted)}
+    .grid-2{display:grid;grid-template-columns:2fr 1fr;gap:14px;margin-bottom:16px}
+    .grid-pos{display:grid;grid-template-columns:1.6fr 1fr;gap:14px;margin-bottom:16px}
+    .grid-eq{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+    .track{height:7px;background:#E5E7EB;border-radius:999px;overflow:hidden;margin-top:8px}
+    .fill{height:100%;border-radius:999px}
+    .tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+    .tab{padding:8px 14px;border-radius:10px;border:1px solid var(--border);background:#fff;font-weight:600;font-size:13px;cursor:pointer}
+    .tab.active{background:var(--brand-soft);border-color:var(--brand);color:var(--brand-dark)}
+    table{width:100%;border-collapse:collapse;font-size:13px}
+    th,td{padding:10px 8px;border-bottom:1px solid var(--border);text-align:left;vertical-align:middle}
+    th{color:var(--muted);font-weight:700;background:#FAFAFA}
+    .badge{display:inline-block;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700}
+    .b-ok{background:#DCFCE7;color:#166534}
+    .b-warn{background:#FEF3C7;color:#92400E}
+    .b-bad{background:#FEE2E2;color:#991B1B}
+    .b-info{background:#DBEAFE;color:#1E40AF}
+    .input,select,textarea{border:1px solid var(--border);border-radius:10px;padding:8px 10px;font-family:inherit;font-size:13px;background:#fff;color:var(--text)}
+    .menu-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+    .menu-item{border:1px solid var(--border);border-radius:12px;padding:12px;background:#fff;display:flex;flex-direction:column;gap:8px}
+    .menu-item.off{opacity:.55}
+    .chip{border:1px solid var(--border);background:#fff;padding:5px 9px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer}
+    .chip.active{background:var(--brand);border-color:var(--brand);color:#fff}
+    .kds-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+    .kds-card{border:1px solid var(--border);border-radius:12px;padding:14px;background:#fff}
+    .modal-bg{position:fixed;inset:0;background:rgba(17,24,39,.45);display:none;align-items:center;justify-content:center;padding:16px;z-index:50}
+    .modal-bg.open{display:flex}
+    .modal{background:#fff;border-radius:14px;max-width:560px;width:100%;padding:20px;border:1px solid var(--border);max-height:90vh;overflow:auto}
+    .toast{position:fixed;right:18px;bottom:18px;background:#111827;color:#fff;padding:10px 14px;border-radius:10px;font-size:13px;opacity:0;transition:.2s;pointer-events:none;z-index:80}
+    .toast.show{opacity:1}
+    @media print{.sidebar,.topbar,.tabs,.no-print{display:none!important}.main{padding:0;max-width:none}}
+    @media(max-width:1100px){.grid-kpi{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-2,.grid-pos,.grid-eq{grid-template-columns:1fr}}
+    @media(max-width:760px){.app-shell{flex-direction:column}.sidebar{width:100%;height:auto;position:static;flex-direction:row;flex-wrap:wrap}}
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-badge">S</div><div><div style="font-weight:800">Mỳ cay Seouly</div><div style="font-size:12px;color:var(--muted)">Quản lý quán · v2</div></div></div>
+      <a class="nav " href="./dashboard.html">Tổng quan & Báo cáo</a>
+      <a class="nav " href="./goimon.html">Gọi món & KDS</a>
+      <a class="nav active" href="./nhanvien.html">Nhân viên</a>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <h1 style="margin:0;font-size:22px">Quản lý nhân viên & Phân quyền</h1>
+          <div style="font-size:13px;color:var(--muted)">Hồ sơ · Ma trận RBAC · Chấm công ca · Lương tạm tính</div>
+        </div>
+        <button class="btn primary" onclick="openAddStaff()">+ Thêm nhân viên</button>
+      </header>
+
+      <div class="tabs">
+        <button class="tab active" data-stab="list">Danh sách & Chấm công</button>
+        <button class="tab" data-stab="rbac">Phân quyền (RBAC)</button>
+        <button class="tab" data-stab="payroll">Bảng lương tạm tính</button>
+      </div>
+
+      <section id="stab-list" class="card">
+        <div style="overflow:auto"><table><thead><tr><th>Nhân viên</th><th>Vai trò</th><th>SĐT</th><th>Ca</th><th>Trạng thái</th><th>Giờ công</th><th>Chấm công</th></tr></thead><tbody id="staffBody"></tbody></table></div>
+      </section>
+
+      <section id="stab-rbac" class="card" style="display:none">
+        <div style="overflow:auto"><table><thead><tr><th>Vai trò</th><th>Tổng quan</th><th>POS</th><th>KDS</th><th>Nhân viên</th><th>Hoàn đơn</th><th>Xuất báo cáo</th></tr></thead><tbody id="rbacBody"></tbody></table></div>
+      </section>
+
+      <section id="stab-payroll" class="card" style="display:none">
+        <div style="overflow:auto"><table><thead><tr><th>Nhân viên</th><th>Lương/giờ</th><th>Giờ công</th><th>Thưởng</th><th>Tạm tính</th></tr></thead><tbody id="payBody"></tbody></table></div>
+      </section>
+    </main>
+  </div>
+
+  <div id="staffModal" class="modal-bg" onclick="if(event.target===this)closeStaffModal()">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <strong>Thêm nhân viên</strong><button class="btn" onclick="closeStaffModal()">Đóng</button>
+      </div>
+      <div style="display:grid;gap:8px">
+        <input id="sName" class="input" placeholder="Họ tên" />
+        <select id="sRole" class="input"><option>Quản lý</option><option>Thu ngân</option><option>Bếp</option><option>Phục vụ</option></select>
+        <input id="sPhone" class="input" placeholder="Số điện thoại" />
+        <select id="sShift" class="input"><option>Sáng</option><option>Chiều</option><option>Tối</option></select>
+        <input id="sRate" type="number" class="input" value="26000" placeholder="Lương/giờ" />
+        <button class="btn primary" onclick="saveNewStaff()">Lưu</button>
+      </div>
+    </div>
+  </div>
+  <div id="toast" class="toast"></div>
+
+  <script>
+
+    const KEY = "seouly_state_v2";
+    const LEGACY_KEYS = ["seouly_state_v1"];
+    const MENU_META = {
+      "Mỳ cay hải sản": { cat: "Mỳ", price: 59000, cost: 25000, isNoodle: true, available: true },
+      "Mỳ cay bò Mỹ": { cat: "Mỳ", price: 55000, cost: 24000, isNoodle: true, available: true },
+      "Mỳ cay gà": { cat: "Mỳ", price: 49000, cost: 19000, isNoodle: true, available: true },
+      "Mỳ cay kim chi": { cat: "Mỳ", price: 45000, cost: 17000, isNoodle: true, available: true },
+      "Mỳ trứng": { cat: "Mỳ", price: 39000, cost: 15000, isNoodle: true, available: true },
+      "Xúc xích thêm": { cat: "Topping", price: 10000, cost: 5000, isNoodle: false, available: true },
+      "Phô mai": { cat: "Topping", price: 12000, cost: 6000, isNoodle: false, available: true },
+      "Bò Mỹ thêm": { cat: "Topping", price: 15000, cost: 7000, isNoodle: false, available: true },
+      "Chả cá Hàn": { cat: "Topping", price: 25000, cost: 11000, isNoodle: false, available: true },
+      "Trà đào cam sả": { cat: "Đồ uống", price: 25000, cost: 8000, isNoodle: false, available: true },
+      "Coca": { cat: "Đồ uống", price: 15000, cost: 9000, isNoodle: false, available: true },
+      "Nước cam": { cat: "Đồ uống", price: 25000, cost: 10000, isNoodle: false, available: true },
+      "Kimbap chiên": { cat: "Món phụ", price: 35000, cost: 14000, isNoodle: false, available: true },
+      "Tokbokki": { cat: "Món phụ", price: 35000, cost: 15000, isNoodle: false, available: true },
+      "Combo mỳ + trà": { cat: "Combo", price: 65000, cost: 30000, isNoodle: true, available: true },
+      "Combo 2 người": { cat: "Combo", price: 129000, cost: 62000, isNoodle: true, available: true }
+    };
+    const PROMOS = {
+      "Giờ vàng buổi chiều": { type: "Khung giờ vàng", status: "Đang chạy", desc: "Giảm 20% (14:00–16:00, T2–T6)" },
+      "Cuối tuần mua 1 tặng 1": { type: "Mua 1 tặng 1", status: "Đang chạy", desc: "Mỳ cay cuối tuần" },
+      "Giảm 5.000đ mỳ gà": { type: "Giảm theo món", status: "Đang chạy", desc: "Giảm 5.000đ/phần" },
+      "SEOULY10": { type: "Mã voucher", status: "Đang chạy", desc: "Giảm 10% tổng đơn" }
+    };
+    function seededRand(seed){ let s = seed % 2147483647; if(s<=0) s+=2147483646; return ()=> (s = s*16807 % 2147483647)/2147483647; }
+    function isoDaysAgo(n){ const d = new Date(); d.setDate(d.getDate()-n); return d.toISOString().slice(0,10); }
+    function buildSampleOrders(){
+      const r = seededRand(42);
+      const names = Object.keys(MENU_META);
+      const channels = ["Tại quán", "Mang đi", "Giao hàng"];
+      const weights = [0.6, 0.25, 0.15];
+      const pays = ["Tiền mặt", "Chuyển khoản", "QR", "Thẻ"];
+      const orders = [];
+      let seq = 1;
+      for(let day=35; day>=0; day--){
+        const dateStr = isoDaysAgo(day);
+        const dObj = new Date(dateStr + "T12:00:00");
+        const isWeekend = dObj.getDay()===0 || dObj.getDay()===6;
+        const count = day===0 ? 18 : Math.floor(8 + r()*10);
+        for(let k=0; k<count; k++){
+          seq++;
+          const hour = 10 + Math.floor(r()*12);
+          const min = Math.floor(r()*60);
+          const timeStr = `${String(hour).padStart(2,"0")}:${String(min).padStart(2,"0")}`;
+          const rndCh = r();
+          const channel = rndCh < weights[0] ? channels[0] : (rndCh < weights[0]+weights[1] ? channels[1] : channels[2]);
+          const paid = r() > 0.03;
+          const payment = pays[Math.floor(r()*pays.length)];
+          const table = channel === "Tại quán" ? `Bàn ${String(1+Math.floor(r()*12)).padStart(2,"0")}` : channel;
+          const itemCount = 1 + Math.floor(r()*3);
+          const items = [];
+          for(let m=0; m<itemCount; m++){
+            const name = names[Math.floor(r()*names.length)];
+            const meta = MENU_META[name];
+            const qty = 1 + Math.floor(r()*2);
+            const spice = meta.isNoodle ? Math.floor(r()*8) : null;
+            let promo = null, discount = 0;
+            if(name === "Mỳ cay gà"){ promo = "Giảm 5.000đ mỳ gà"; discount = 5000*qty; }
+            else if(meta.cat === "Mỳ" && isWeekend && r() < 0.2){ promo = "Cuối tuần mua 1 tặng 1"; discount = meta.price; }
+            else if(!isWeekend && hour>=14 && hour<16 && r() < 0.35){ promo = "Giờ vàng buổi chiều"; discount = Math.round(meta.price*qty*0.2); }
+            items.push({ name, cat: meta.cat, price: meta.price, cost: meta.cost, qty, spice, note: "", promo, discount });
+          }
+          const subtotal = items.reduce((a,b)=>a+b.price*b.qty,0);
+          const itemDisc = items.reduce((a,b)=>a+b.discount,0);
+          const voucherDisc = (day%5===0 && k===0) ? Math.round((subtotal-itemDisc)*0.1) : 0;
+          const promoCode = voucherDisc>0 ? "SEOULY10" : (items.find(x=>x.promo)?.promo || null);
+          const discountTotal = itemDisc + voucherDisc;
+          const total = Math.max(0, subtotal - discountTotal);
+          const costTotal = items.reduce((a,b)=>a+b.cost*b.qty,0);
+          orders.push({
+            id: `HD${String(seq).padStart(5,"0")}`,
+            date: dateStr, time: timeStr, channel, table, payment,
+            status: paid ? "Đã thanh toán" : "Đã hủy",
+            promoCode, subtotal, discount: discountTotal, total, costTotal,
+            profit: total - costTotal, items
+          });
+        }
+      }
+      return orders;
+    }
+    const DEF = {
+      updatedAt: new Date().toTimeString().slice(0,5),
+      tablesTotal: 12,
+      tablesBusy: 7,
+      maxWaitMinutes: 16,
+      menu: Object.entries(MENU_META).map(([name, m], idx)=>({ id: idx+1, name, ...m })),
+      kdsOrders: [
+        { id: "DH-101", table: "Bàn 03", channel: "Tại quán", wait: 9, status: "Mới", items: [{ name:"Mỳ cay hải sản", qty:1, spice:3, note:"Ít hành", price:59000, cost:25000 }] },
+        { id: "DH-102", table: "Bàn 07", channel: "Tại quán", wait: 16, status: "Đang làm", items: [{ name:"Mỳ cay bò Mỹ", qty:1, spice:5, note:"Thêm phô mai", price:55000, cost:24000 }, { name:"Phô mai", qty:1, spice:null, note:"", price:12000, cost:6000 }] }
+      ],
+      orders: buildSampleOrders(),
+      staff: [
+        { id:1, name:"Nguyễn Minh Anh", role:"Quản lý", phone:"0901234567", shift:"Sáng", status:"Đang làm", rate:32000, hours:160, bonus:500000 },
+        { id:2, name:"Trần Quốc Bảo", role:"Thu ngân", phone:"0912345678", shift:"Chiều", status:"Đang làm", rate:28000, hours:152, bonus:200000 },
+        { id:3, name:"Lê Thu Hà", role:"Bếp", phone:"0923456789", shift:"Tối", status:"Đi trễ", rate:30000, hours:144, bonus:0 },
+        { id:4, name:"Phạm Gia Huy", role:"Phục vụ", phone:"0934567890", shift:"Sáng", status:"Nghỉ", rate:24000, hours:120, bonus:0 }
+      ],
+      rbac: {
+        "Quản lý": { dashboard:true, pos:true, kds:true, staff:true, refund:true, export:true },
+        "Thu ngân": { dashboard:true, pos:true, kds:false, staff:false, refund:true, export:true },
+        "Bếp":      { dashboard:false, pos:false, kds:true, staff:false, refund:false, export:false },
+        "Phục vụ": { dashboard:false, pos:true, kds:true, staff:false, refund:false, export:false }
+      }
+    };
+    function loadState(){
+      try{
+        const raw = localStorage.getItem(KEY);
+        if(raw) return JSON.parse(raw);
+        for(const lk of LEGACY_KEYS){
+          const old = localStorage.getItem(lk);
+          if(old){
+            const p = JSON.parse(old);
+            const merged = JSON.parse(JSON.stringify(DEF));
+            if(Array.isArray(p.kdsOrders) && p.kdsOrders.length){
+              merged.kdsOrders = p.kdsOrders.map((o,i)=> typeof o.items==="string"
+                ? { id:o.id||`DH-${200+i}`, table:o.table||"Bàn 01", channel:"Tại quán", wait:o.wait||5, status:o.status||"Mới", items:[{name:o.items,qty:1,spice:null,note:"",price:49000,cost:20000}] }
+                : o);
+            }
+            if(Array.isArray(p.staff) && p.staff.length) merged.staff = p.staff;
+            if(p.dashboard){ merged.tablesBusy = p.dashboard.tablesBusy ?? merged.tablesBusy; merged.tablesTotal = p.dashboard.tablesTotal ?? merged.tablesTotal; }
+            return merged;
+          }
+        }
+      }catch(e){}
+      return JSON.parse(JSON.stringify(DEF));
+    }
+    function saveState(s){
+      s.updatedAt = new Date().toTimeString().slice(0,5);
+      localStorage.setItem(KEY, JSON.stringify(s));
+    }
+    const vnd = n => `${Math.round(Number(n||0)).toLocaleString("vi-VN")}đ`;
+    function toast(m){
+      const el = document.getElementById("toast");
+      if(!el) return;
+      el.textContent = m; el.classList.add("show");
+      clearTimeout(window.__t); window.__t = setTimeout(()=>el.classList.remove("show"), 2300);
+    }
+    function csvEscape(v){ const s = String(v ?? ""); return /[",\n]/.test(s) ? `"${s.replace(/"/g,'""')}"` : s; }
+    function downloadCSV(filename, headers, rows){
+      const bom = "\uFEFF";
+      const lines = [headers.map(csvEscape).join(","), ...rows.map(r=>r.map(csvEscape).join(","))];
+      const blob = new Blob([bom + lines.join("\n")], { type:"text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a"); a.href = url; a.download = filename; a.click();
+      URL.revokeObjectURL(url);
+    }
+    function todayStr(){ return new Date().toISOString().slice(0,10); }
+    function shiftDate(iso, delta){ const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate()+delta); return d.toISOString().slice(0,10); }
+
+    let state = loadState();
+    if(!localStorage.getItem(KEY)) saveState(state);
+
+    function renderStaff(){
+      document.getElementById("staffBody").innerHTML = state.staff.map((s,i)=>`
+        <tr>
+          <td><b>${s.name}</b></td><td>${s.role}</td><td>${s.phone}</td><td>${s.shift}</td>
+          <td><span class="badge ${s.status==="Đang làm"?"b-ok":s.status==="Đi trễ"?"b-warn":"b-bad"}">${s.status}</span></td>
+          <td>${s.hours}h</td>
+          <td style="display:flex;gap:6px">
+            <button class="btn ok" onclick="clockIn(${i})">Vào ca</button>
+            <button class="btn" onclick="clockOut(${i})">Ra ca</button>
+          </td>
+        </tr>`).join("");
+    }
+    window.clockIn = i => { state.staff[i].status = "Đang làm"; saveState(state); renderAll(); toast("Đã check-in"); };
+    window.clockOut = i => { state.staff[i].status = "Nghỉ"; state.staff[i].hours += 8; saveState(state); renderAll(); toast("Đã check-out (+8h)"); };
+
+    function renderRbac(){
+      const perms = ["dashboard","pos","kds","staff","refund","export"];
+      document.getElementById("rbacBody").innerHTML = Object.entries(state.rbac).map(([role, p])=>`
+        <tr><td><b>${role}</b></td>${perms.map(k=>`<td><input type="checkbox" ${p[k]?"checked":""} onchange="togglePerm('${role}','${k}',this.checked)" /></td>`).join("")}</tr>`).join("");
+    }
+    window.togglePerm = (role, k, val) => { state.rbac[role][k] = val; saveState(state); toast("Đã cập nhật phân quyền"); };
+
+    function renderPayroll(){
+      document.getElementById("payBody").innerHTML = state.staff.map(s=>{
+        const est = s.rate * s.hours + s.bonus;
+        return `<tr><td><b>${s.name}</b></td><td>${vnd(s.rate)}</td><td>${s.hours}h</td><td>${vnd(s.bonus)}</td><td><b>${vnd(est)}</b></td></tr>`;
+      }).join("");
+    }
+    window.openAddStaff = ()=> document.getElementById("staffModal").classList.add("open");
+    window.closeStaffModal = ()=> document.getElementById("staffModal").classList.remove("open");
+    window.saveNewStaff = ()=>{
+      const name = document.getElementById("sName").value.trim();
+      if(!name) return toast("Nhập họ tên");
+      state.staff.push({
+        id: Date.now(), name,
+        role: document.getElementById("sRole").value,
+        phone: document.getElementById("sPhone").value.trim() || "0900000000",
+        shift: document.getElementById("sShift").value,
+        status: "Nghỉ", rate: Number(document.getElementById("sRate").value)||25000, hours: 0, bonus: 0
+      });
+      saveState(state); closeStaffModal(); renderAll(); toast("Đã thêm nhân viên");
+    };
+    function renderAll(){ renderStaff(); renderRbac(); renderPayroll(); }
+    document.querySelectorAll(".tab").forEach(btn=> btn.onclick=()=>{
+      document.querySelectorAll(".tab").forEach(b=>b.classList.remove("active"));
+      btn.classList.add("active");
+      const t = btn.dataset.stab;
+      ["list","rbac","payroll"].forEach(k=> document.getElementById("stab-"+k).style.display = k===t?"block":"none");
+    });
+    renderAll();
+  </script>
+</body>
+</html>
