@@ -27,6 +27,72 @@
     @media(max-width:760px){.app-shell{flex-direction:column}.sidebar{width:100%;height:auto;position:static;flex-direction:row;flex-wrap:wrap}}
   </style>
 </head>
+<script>
+  async function loginUser(username, password) {
+    const res = await fetch("/api/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username, password }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      alert(data.error || "Đăng nhập thất bại");
+      return null;
+    }
+    alert(`Xin chào ${data.username} (${data.role})`);
+    return data;
+  }
+
+  async function checkoutOrder(orderId, method = "cash", amountGiven = null, discount = 0) {
+    const res = await fetch(`/api/orders/${orderId}/checkout`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        method,
+        amount_given: amountGiven,
+        discount,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      alert(data.error || "Thanh toán thất bại");
+      return null;
+    }
+    alert(
+      `Đã thanh toán đơn #${data.order_id}. Tổng: ${data.total_amount}đ | Tiền thừa: ${data.change_amount}đ`
+    );
+    return data;
+  }
+
+  async function loadDashboardStats() {
+    const today = new Date().toISOString().slice(0, 10);
+
+    const revRes = await fetch(`/api/revenue/daily?date=${today}`);
+    if (revRes.ok) {
+      const revData = await revRes.json();
+      const revEl = document.getElementById("daily-revenue");
+      const countEl = document.getElementById("daily-orders");
+      if (revEl) revEl.textContent = `${Number(revData.total_revenue).toLocaleString("vi-VN")}đ`;
+      if (countEl) countEl.textContent = revData.order_count;
+    }
+
+    const topRes = await fetch("/api/revenue/top-items?limit=5");
+    if (topRes.ok) {
+      const items = await topRes.json();
+      const listEl = document.getElementById("top-items-list");
+      if (listEl) {
+        listEl.innerHTML = items
+          .map(
+            (item) =>
+              `<li>${item.name} — SL: ${item.quantity} (${Number(item.revenue).toLocaleString("vi-VN")}đ)</li>`
+          )
+          .join("");
+      }
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", loadDashboardStats);
+</script>
 <body>
   <div class="app-shell">
     <aside class="sidebar">
