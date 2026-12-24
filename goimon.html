@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Gọi món & KDS - Mỳ cay Seouly</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: #f6f7f9; color: #1f2937; display: flex; min-height: 100vh; }
+    .sidebar { width: 220px; background: #fff; border-right: 1px solid #e5e7eb; padding: 20px 14px; flex-shrink: 0; }
+    .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 24px; }
+    .logo { width: 34px; height: 34px; border-radius: 10px; background: #ea4328; color: #fff; display: grid; place-items: center; font-weight: 700; }
+    .nav a { display: block; padding: 10px 12px; border-radius: 10px; text-decoration: none; color: #374151; font-weight: 500; margin-bottom: 6px; }
+    .nav a.active { background: #fff1ee; color: #ea4328; }
+    .main { flex: 1; padding: 24px; max-width: 1200px; }
+    .card { background: #fff; border: 1px solid #e5e7eb; border-radius: 14px; padding: 18px; margin-bottom: 18px; }
+    .grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 18px; }
+    .tables { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; }
+    .table-btn { border: 1px solid #d1d5db; background: #fff; border-radius: 10px; padding: 12px 8px; cursor: pointer; text-align: center; }
+    .table-btn.selected { border-color: #ea4328; background: #fff1ee; color: #ea4328; font-weight: 600; }
+    .menu-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #f3f4f6; }
+    .btn { background: #ea4328; color: #fff; border: none; border-radius: 8px; padding: 8px 12px; cursor: pointer; font-weight: 600; }
+    .btn.secondary { background: #f3f4f6; color: #374151; }
+    select, input { padding: 7px 10px; border: 1px solid #d1d5db; border-radius: 8px; }
+    .muted { color: #6b7280; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo">S</div>
+      <div>
+        <div style="font-weight:700">Mỳ cay Seouly</div>
+        <div class="muted">Quản lý quán</div>
+      </div>
+    </div>
+    <nav class="nav">
+      <a href="/">Tổng quan</a>
+      <a href="/goimon.html" class="active">Gọi món & KDS</a>
+      <a href="/nhanvien.html">Nhân viên</a>
+    </nav>
+  </aside>
+
+  <main class="main">
+    <div class="card">
+      <h2 style="margin:0 0 4px">Gọi món & KDS</h2>
+      <div class="muted">Chọn bàn → chọn món & cấp độ cay → thêm vào giỏ → gửi bếp.</div>
+    </div>
+
+    <div class="grid">
+      <div>
+        <div class="card">
+          <h3 style="margin-top:0">1. Danh sách bàn</h3>
+          <div id="tables" class="tables">Đang tải...</div>
+        </div>
+        <div class="card">
+          <h3 style="margin-top:0">2. Thực đơn</h3>
+          <div id="products">Đang tải...</div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <h3 style="margin-top:0">3. Giỏ món (<span id="selected-table">Chưa chọn bàn</span>)</h3>
+          <div id="cart" class="muted">Chưa có món nào.</div>
+          <hr style="border:none;border-top:1px solid #e5e7eb;margin:14px 0" />
+          <div style="display:flex;justify-content:space-between;font-weight:700;margin-bottom:12px">
+            <span>Tạm tính</span>
+            <span id="cart-total">0đ</span>
+          </div>
+          <div style="display:flex;gap:8px">
+            <button class="btn" onclick="submitOrder()">Gửi bếp (KDS)</button>
+            <button class="btn secondary" onclick="clearCart()">Xóa giỏ</button>
+          </div>
+          <div id="order-msg" class="muted" style="margin-top:10px"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    let selectedTable = null;
+    let cart = [];
+
+    const fmt = (n) => Number(n || 0).toLocaleString('vi-VN') + 'đ';
+
+    async function loadData() {
+      const [tRes, pRes] = await Promise.all([fetch('/api/tables'), fetch('/api/products')]);
+      const tData = await tRes.json();
+      const pData = await pRes.json();
+
+      const tBox = document.getElementById('tables');
+      tBox.innerHTML = '';
+      (tData.items || []).forEach(t => {
+        const b = document.createElement('button');
+        b.className = 'table-btn' + (selectedTable?.id === t.id ? ' selected' : '');
+        b.innerHTML = `<div>${t.name}</div><div class="muted">${t.status || 'Trống'}</div>`;
+        b.onclick = () => {
+          selectedTable = t;
+          document.getElementById('selected-table').textContent = t.name;
+          loadData();
+        };
+        tBox.appendChild(b);
+      });
+
+      const pBox = document.getElementById('products');
+      pBox.innerHTML = '';
+      (pData.items || []).forEach(p => {
+        const row = document.createElement('div');
+        row.className = 'menu-item';
+        row.innerHTML = `
+          <div>
+            <div style="font-weight:600">${p.name}</div>
+            <div class="muted">${fmt(p.price)}</div>
+          </div>
+          <div style="display:flex;gap:6px;align-items:center">
+            <select id="spice-${p.id}">
+              <option value="0">Cấp 0</option>
+              <option value="1">Cấp 1</option>
+              <option value="2">Cấp 2</option>
+              <option value="3">Cấp 3</option>
+              <option value="4">Cấp 4</option>
+            </select>
+            <button class="btn" onclick='addToCart(${JSON.stringify(p)})'>+ Thêm</button>
+          </div>`;
+        pBox.appendChild(row);
+      });
+    }
+
+    function addToCart(p) {
+      const spice = document.getElementById('spice-' + p.id).value;
+      cart.push({ product_id: p.id, name: p.name, price: Number(p.price || 0), spice_level: Number(spice), quantity: 1 });
+      renderCart();
+    }
+
+    function clearCart() {
+      cart = [];
+      renderCart();
+    }
+
+    function renderCart() {
+      const box = document.getElementById('cart');
+      if (!cart.length) {
+        box.textContent = 'Chưa có món nào.';
+        document.getElementById('cart-total').textContent = '0đ';
+        return;
+      }
+      let total = 0;
+      box.innerHTML = cart.map((item, idx) => {
+        total += item.price * item.quantity;
+        return `<div class="menu-item">
+          <div><b>${item.name}</b> (Cấp ${item.spice_level})<div class="muted">${fmt(item.price)}</div></div>
+          <button class="btn secondary" onclick="cart.splice(${idx},1);renderCart()">X</button>
+        </div>`;
+      }).join('');
+      document.getElementById('cart-total').textContent = fmt(total);
+    }
+
+    async function submitOrder() {
+      const msg = document.getElementById('order-msg');
+      if (!selectedTable) { msg.textContent = 'Vui lòng chọn bàn trước.'; return; }
+      if (!cart.length) { msg.textContent = 'Giỏ món đang trống.'; return; }
+      const res = await fetch('/api/orders/create', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ table_id: selectedTable.id, items: cart })
+      });
+      const data = await res.json();
+      msg.textContent = data.message || (res.ok ? 'Đã gửi bếp!' : 'Có lỗi xảy ra.');
+      if (res.ok) { cart = []; renderCart(); }
+    }
+
+    loadData();
+  </script>
+</body>
+</html>
