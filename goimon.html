@@ -18,6 +18,7 @@
     .tables { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; }
     .table-btn { border: 1px solid #d1d5db; background: #fff; border-radius: 10px; padding: 12px 8px; cursor: pointer; text-align: center; }
     .table-btn.selected { border-color: #ea4328; background: #fff1ee; color: #ea4328; font-weight: 600; }
+    .table-btn.occupied { border-color: #f59e0b; background: #fffbeb; }
     .menu-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #f3f4f6; }
     .btn { background: #ea4328; color: #fff; border: none; border-radius: 8px; padding: 8px 12px; cursor: pointer; font-weight: 600; }
     .btn.secondary { background: #f3f4f6; color: #374151; }
@@ -76,6 +77,35 @@
         </div>
       </div>
     </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+        <div>
+          <h3 style="margin:0">4. Đơn đang làm &amp; Thanh toán</h3>
+          <div class="muted">Lấy từ <code>/api/orders</code> · Thanh toán gọi <code>/api/orders/&lt;id&gt;/checkout</code></div>
+        </div>
+        <button class="btn secondary" onclick="loadOrders()">Tải lại đơn</button>
+      </div>
+
+      <div id="active-order-msg" class="muted" style="margin-top:8px"></div>
+
+      <div style="overflow:auto;margin-top:10px">
+        <table style="width:100%;border-collapse:collapse">
+          <thead>
+            <tr>
+              <th style="text-align:left;padding:8px;border-bottom:1px solid #e5e7eb">Mã đơn</th>
+              <th style="text-align:left;padding:8px;border-bottom:1px solid #e5e7eb">Bàn</th>
+              <th style="text-align:left;padding:8px;border-bottom:1px solid #e5e7eb">Tổng tiền</th>
+              <th style="text-align:left;padding:8px;border-bottom:1px solid #e5e7eb">Trạng thái</th>
+              <th style="text-align:left;padding:8px;border-bottom:1px solid #e5e7eb">Thao tác</th>
+            </tr>
+          </thead>
+          <tbody id="active-orders-body">
+            <tr><td colspan="5" class="muted" style="padding:8px">Đang tải...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
   </main>
 
   <script>
@@ -84,47 +114,64 @@
 
     const fmt = (n) => Number(n || 0).toLocaleString('vi-VN') + 'đ';
 
-    async function loadData() {
-      const [tRes, pRes] = await Promise.all([fetch('/api/tables'), fetch('/api/products')]);
-      const tData = await tRes.json();
-      const pData = await pRes.json();
+    async function loadTables() {
+      try {
+        const res = await fetch('/api/tables');
+        if (!res.ok) return;
+        const data = await res.json();
+        const tBox = document.getElementById('tables');
+        tBox.innerHTML = '';
 
-      const tBox = document.getElementById('tables');
-      tBox.innerHTML = '';
-      (tData.items || []).forEach(t => {
-        const b = document.createElement('button');
-        b.className = 'table-btn' + (selectedTable?.id === t.id ? ' selected' : '');
-        b.innerHTML = `<div>${t.name}</div><div class="muted">${t.status || 'Trống'}</div>`;
-        b.onclick = () => {
-          selectedTable = t;
-          document.getElementById('selected-table').textContent = t.name;
-          loadData();
-        };
-        tBox.appendChild(b);
-      });
+        (data.items || []).forEach(t => {
+          const isOccupied = t.status === 'occupied';
+          const b = document.createElement('button');
+          b.dataset.tableId = t.id;
+          b.className = 'table-btn'
+            + (selectedTable?.id === t.id ? ' selected' : '')
+            + (isOccupied ? ' occupied' : '');
+          b.innerHTML = `<div>${t.name}</div><div class="muted table-status">${isOccupied ? 'Có khách' : 'Trống'}</div>`;
+          b.onclick = () => {
+            selectedTable = t;
+            document.getElementById('selected-table').textContent = t.name;
+            loadTables();
+          };
+          tBox.appendChild(b);
+        });
+      } catch (e) {
+        document.getElementById('tables').textContent = 'Không tải được danh sách bàn.';
+      }
+    }
 
-      const pBox = document.getElementById('products');
-      pBox.innerHTML = '';
-      (pData.items || []).forEach(p => {
-        const row = document.createElement('div');
-        row.className = 'menu-item';
-        row.innerHTML = `
-          <div>
-            <div style="font-weight:600">${p.name}</div>
-            <div class="muted">${fmt(p.price)}</div>
-          </div>
-          <div style="display:flex;gap:6px;align-items:center">
-            <select id="spice-${p.id}">
-              <option value="0">Cấp 0</option>
-              <option value="1">Cấp 1</option>
-              <option value="2">Cấp 2</option>
-              <option value="3">Cấp 3</option>
-              <option value="4">Cấp 4</option>
-            </select>
-            <button class="btn" onclick='addToCart(${JSON.stringify(p)})'>+ Thêm</button>
-          </div>`;
-        pBox.appendChild(row);
-      });
+    async function loadProducts() {
+      try {
+        const pRes = await fetch('/api/products');
+        const pData = await pRes.json();
+        const pBox = document.getElementById('products');
+        pBox.innerHTML = '';
+
+        (pData.items || []).forEach(p => {
+          const row = document.createElement('div');
+          row.className = 'menu-item';
+          row.innerHTML = `
+            <div>
+              <div style="font-weight:600">${p.name}</div>
+              <div class="muted">${fmt(p.price)}</div>
+            </div>
+            <div style="display:flex;gap:6px;align-items:center">
+              <select id="spice-${p.id}">
+                <option value="0">Cấp 0</option>
+                <option value="1">Cấp 1</option>
+                <option value="2">Cấp 2</option>
+                <option value="3">Cấp 3</option>
+                <option value="4">Cấp 4</option>
+              </select>
+              <button class="btn" onclick='addToCart(${JSON.stringify(p)})'>+ Thêm</button>
+            </div>`;
+          pBox.appendChild(row);
+        });
+      } catch (e) {
+        document.getElementById('products').textContent = 'Không tải được thực đơn.';
+      }
     }
 
     function addToCart(p) {
@@ -160,17 +207,101 @@
       const msg = document.getElementById('order-msg');
       if (!selectedTable) { msg.textContent = 'Vui lòng chọn bàn trước.'; return; }
       if (!cart.length) { msg.textContent = 'Giỏ món đang trống.'; return; }
+
       const res = await fetch('/api/orders/create', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ table_id: selectedTable.id, items: cart })
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       msg.textContent = data.message || (res.ok ? 'Đã gửi bếp!' : 'Có lỗi xảy ra.');
-      if (res.ok) { cart = []; renderCart(); }
+      if (res.ok) {
+        cart = [];
+        renderCart();
+        await loadOrders();
+        await loadTables(); // Đổi bàn sang Có khách ngay
+      }
     }
 
-    loadData();
+    async function checkoutOrder(orderId) {
+      const msg = document.getElementById('active-order-msg');
+      const method = prompt('Phương thức thanh toán (cash / transfer / card):', 'cash') || 'cash';
+
+      try {
+        const res = await fetch(`/api/orders/${orderId}/checkout`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ method }),
+        });
+        const text = await res.text();
+        let data = {};
+        try { data = JSON.parse(text); } catch (_) {}
+
+        if (!res.ok) {
+          msg.textContent = `Thanh toán thất bại (${res.status}): ${data.error || text.slice(0, 120)}`;
+          return;
+        }
+
+        msg.textContent = data.message || `Đã thanh toán đơn #${orderId}.`;
+        await loadOrders(); // Đơn biến mất khỏi bảng
+        await loadTables(); // Bàn chuyển về Trống
+      } catch (e) {
+        msg.textContent = 'Lỗi kết nối khi thanh toán: ' + e.message;
+      }
+    }
+
+    async function loadOrders() {
+      const tbody = document.getElementById('active-orders-body');
+      const msg = document.getElementById('active-order-msg');
+      try {
+        const res = await fetch('/api/orders');
+        const text = await res.text();
+        let data = {};
+        try { data = JSON.parse(text); } catch (_) {}
+
+        if (!res.ok) {
+          tbody.innerHTML = '<tr><td colspan="5" class="muted" style="padding:8px">Chưa tải được đơn.</td></tr>';
+          msg.textContent = `Lỗi API ${res.status}: ${data.error || text.slice(0, 120)}`;
+          return;
+        }
+
+        const orders = Array.isArray(data) ? data : (data.items || data.orders || []);
+        const activeOrders = orders.filter(
+          (o) => !/paid|done|completed|thanh_toan|da_thanh_toan/i.test(String(o.status ?? o.state ?? ''))
+        );
+
+        if (!activeOrders.length) {
+          tbody.innerHTML = '<tr><td colspan="5" class="muted" style="padding:8px">Chưa có đơn nào.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = activeOrders.map((o) => {
+          const id = o.id ?? o.order_id;
+          const table = o.table_name ?? o.table_id ?? o.table ?? '-';
+          const total = o.total ?? o.total_amount ?? o.amount ?? 0;
+          const status = String(o.status ?? o.state ?? 'open');
+
+          return `
+            <tr>
+              <td style="padding:8px;border-bottom:1px solid #f3f4f6">#${id}</td>
+              <td style="padding:8px;border-bottom:1px solid #f3f4f6">${table}</td>
+              <td style="padding:8px;border-bottom:1px solid #f3f4f6"><b>${fmt(total)}</b></td>
+              <td style="padding:8px;border-bottom:1px solid #f3f4f6">${status}</td>
+              <td style="padding:8px;border-bottom:1px solid #f3f4f6">
+                <button class="btn" onclick="checkoutOrder(${id})">Thanh toán</button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      } catch (e) {
+        tbody.innerHTML = '<tr><td colspan="5" class="muted" style="padding:8px">Lỗi kết nối.</td></tr>';
+        msg.textContent = 'Không tải được danh sách đơn: ' + e.message;
+      }
+    }
+
+    loadTables();
+    loadProducts();
+    loadOrders();
   </script>
 </body>
 </html>
