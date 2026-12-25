@@ -6,7 +6,7 @@ from datetime import date, datetime
 from pathlib import Path
 from typing import Any, Optional
 
-from flask import Flask, Response, jsonify, request, send_from_directory
+from flask import Flask, Response, jsonify, render_template, request, send_from_directory
 
 BASE_DIR = Path(__file__).resolve().parent
 PACKAGE_NAME = BASE_DIR.name
@@ -37,7 +37,12 @@ for _mod in ("order_detail", "order", "user", "table"):
 from payment_service import PaymentService
 from revenue_service import RevenueService
 
-app = Flask(__name__, static_folder=str(BASE_DIR), static_url_path="")
+app = Flask(
+    __name__,
+    template_folder=str(BASE_DIR / "templates"),
+    static_folder=str(BASE_DIR),
+    static_url_path="",
+)
 app.json.ensure_ascii = False
 
 
@@ -172,6 +177,18 @@ def _sync_table_status(table_id: Optional[int], status: str) -> None:
 
 @app.get("/")
 def index() -> Any:
+    if (BASE_DIR / "templates" / "giaodien.html").is_file():
+        return render_template("giaodien.html")
+    return send_from_directory(BASE_DIR, "dashboard.html")
+
+
+@app.get("/giao-dien")
+def giao_dien() -> Any:
+    return render_template("giaodien.html")
+
+
+@app.get("/dashboard-cu")
+def dashboard_cu() -> Any:
     return send_from_directory(BASE_DIR, "dashboard.html")
 
 
@@ -198,6 +215,7 @@ def api_health() -> Any:
     return jsonify(
         {
             "status": "ok",
+            "template_giaodien_exists": (BASE_DIR / "templates" / "giaodien.html").is_file(),
             "repos": {
                 "user_repo": user_repo is not None,
                 "order_repo": order_repo is not None,
