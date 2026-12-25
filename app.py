@@ -2,12 +2,11 @@ import importlib
 import inspect
 import sys
 import types
-from datetime import date
-from decimal import Decimal
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any, Optional
 
-from flask import Flask, jsonify, request, send_from_directory
+from flask import Flask, Response, jsonify, request, send_from_directory
 
 BASE_DIR = Path(__file__).resolve().parent
 PACKAGE_NAME = BASE_DIR.name
@@ -26,7 +25,7 @@ if __package__ in (None, ""):
         sys.modules[PACKAGE_NAME] = pkg
     __package__ = PACKAGE_NAME
 
-from auth_service import AuthError, AuthService, PermissionDeniedError, UserRole
+from auth_service import AuthError, AuthService, UserRole
 
 for _mod in ("order_detail", "order", "user", "table"):
     try:
@@ -35,10 +34,11 @@ for _mod in ("order_detail", "order", "user", "table"):
     except Exception:
         pass
 
-from payment_service import PaymentError, PaymentService
+from payment_service import PaymentService
 from revenue_service import RevenueService
 
 app = Flask(__name__, static_folder=str(BASE_DIR), static_url_path="")
+app.json.ensure_ascii = False
 
 
 def _safe_import_repo(module_name: str, class_name: str, db_conn: Optional[Any] = None) -> Optional[Any]:
@@ -64,7 +64,6 @@ def _safe_import_repo(module_name: str, class_name: str, db_conn: Optional[Any] 
         return None
 
 
-# Nếu repo của bạn có hàm tạo connection DB, gắn vào đây; để None nếu repo tự mở kết nối
 DB_CONN = None
 
 user_repo = _safe_import_repo("user_repository", "UserRepository", DB_CONN)
@@ -82,8 +81,6 @@ revenue_service = RevenueService(
     order_repo=order_repo,
     product_repo=product_repo,
 )
-
-import hashlib
 
 
 def _seed_users_if_empty(repo: Any) -> None:
@@ -122,9 +119,78 @@ def _seed_users_if_empty(repo: Any) -> None:
 
 
 _seed_users_if_empty(user_repo)
+
+
+def _safe_list_repo(repo: Any) -> list[Any]:
+    if repo is None:
+        return []
+    for method in ("get_all", "list_all", "find_all"):
+        if hasattr(repo, method):
+            try:
+                res = getattr(repo, method)()
+                if isinstance(res, dict):
+                    return list(res.values())
+                return list(res)
+            except Exception:
+                pass
+    for attr in ("_items", "_data", "_tables", "_products", "_users", "items"):
+        data = getattr(repo, attr, None)
+        if isinstance(data, dict):
+            return list(data.values())
+        if isinstance(data, list):
+            return data
+    return []
+
+
+# --- State tạm thời cho luồng Gọi món / KDS / Thanh toán / Hóa đơn ---
+ORDERS: list[dict[str, Any]] = []
+ORDER_SEQ = 1
+
+INVOICES: list[dict[str, Any]] = []
+INVOICE_SEQ = 1
+
+TABLES: dict[int, str] = {i: "empty" for i in range(1, 7)}  # "empty" | "occupied"
+
+
+def _sync_table_status(table_id: Optional[int], status: str) -> None:
+    if table_id is None:
+        return
+    tid = int(table_id)
+    TABLES[tid] = status
+
+    # Nếu có table_repo hỗ trợ cập nhật trạng thái thì đồng bộ luôn
+    if table_repo is not None:
+        repo_status = "occupied" if status == "occupied" else "empty"
+        for method_name in ("set_status", "update_status"):
+            if hasattr(table_repo, method_name):
+                try:
+                    getattr(table_repo, method_name)(tid, repo_status)
+                    break
+                except Exception:
+                    pass
+
+
 @app.get("/")
 def index() -> Any:
     return send_from_directory(BASE_DIR, "dashboard.html")
+
+
+@app.get("/goimon.html")
+def goimon_page() -> Any:
+    return send_from_directory(BASE_DIR, "goimon.html")
+
+
+@app.get("/nhanvien.html")
+def nhanvien_page() -> Any:
+    return send_from_directory(BASE_DIR, "nhanvien.html")
+
+
+@app.get("/favicon.ico")
+def favicon() -> Any:
+    icon_path = BASE_DIR / "favicon.ico"
+    if icon_path.is_file():
+        return send_from_directory(BASE_DIR, "favicon.ico")
+    return Response(status=204)
 
 
 @app.get("/api/health")
@@ -162,33 +228,136 @@ def api_logout() -> Any:
     return jsonify({"status": "logged_out"})
 
 
+@app.get("/api/tables")
+def api_list_tables() -> Any:
+    items = [
+        {
+            "id": tid,
+            "name": f"Bàn {tid}",
+            "status": status,  # "empty" | "occupied" -> khớp goimon.html
+        }
+        for tid, status in TABLES.items()
+    ]
+    return jsonify({"items": items})
+
+
+@app.get("/api/products")
+def api_products() -> Any:
+    raw = _safe_list_repo(product_repo)
+    items = [
+        {
+            "id": getattr(p, "id", getattr(p, "product_id", i + 1)),
+            "name": getattr(p, "name", getattr(p, "product_name", f"Món {i + 1}")),
+            "price": float(getattr(p, "price", getattr(p, "unit_price", 0)) or 0),
+        }
+        for i, p in enumerate(raw)
+    ]
+    if not items:
+        items = [
+            {"id": 1, "name": "Mỳ cay hải sản", "price": 55000},
+            {"id": 2, "name": "Mỳ cay bò Mỹ", "price": 59000},
+            {"id": 3, "name": "Mỳ cay thập cẩm", "price": 62000},
+            {"id": 4, "name": "Mỳ cay bạch tuộc", "price": 60000},
+            {"id": 5, "name": "Mỳ cay kim chi xúc xích", "price": 52000},
+            {"id": 6, "name": "Mỳ cay sườn sụn", "price": 65000},
+            {"id": 7, "name": "Kimbap chiên", "price": 35000},
+            {"id": 8, "name": "Tokbokki phô mai", "price": 45000},
+            {"id": 9, "name": "Trà đào cam sả", "price": 29000},
+        ]
+    return jsonify({"items": items})
+
+
+@app.post("/api/orders/create")
+def api_create_order() -> Any:
+    global ORDER_SEQ
+    payload = request.get_json(silent=True) or {}
+    items = payload.get("items") or []
+    table_id = payload.get("table_id")
+
+    total = sum(float(i.get("price", 0)) * int(i.get("quantity", 1)) for i in items)
+    order = {
+        "id": ORDER_SEQ,
+        "table_id": table_id,
+        "table_name": f"Bàn {table_id}" if table_id is not None else "-",
+        "items": items,
+        "total": total,
+        "status": "dang_lam",
+        "created_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+    }
+    ORDER_SEQ += 1
+    ORDERS.append(order)
+
+    if table_id is not None:
+        _sync_table_status(int(table_id), "occupied")
+
+    return jsonify({"message": f"Đã gửi bếp đơn #{order['id']}!", "order": order}), 201
+
+
+@app.get("/api/orders")
+def api_list_orders() -> Any:
+    status = request.args.get("status")
+    if status == "all":
+        return jsonify({"items": ORDERS})
+    active = [o for o in ORDERS if o.get("status") not in ("paid", "da_thanh_toan")]
+    return jsonify({"items": active})
+
+
 @app.post("/api/orders/<int:order_id>/checkout")
-def api_checkout(order_id: int) -> Any:
-    data = request.get_json(force=True) or {}
-    try:
-        auth_service.require_role([UserRole.ADMIN, UserRole.CASHIER, UserRole.STAFF])
-        result = payment_service.checkout(
-            order_id=order_id,
-            method=data.get("method", "cash"),
-            amount_given=data.get("amount_given"),
-            discount=Decimal(str(data.get("discount", "0"))),
-            vat_rate=Decimal(str(data.get("vat_rate", "0"))),
-            paid_by=getattr(auth_service.current_user, "id", None),
-        )
-        rec = result["payment"]
-        return jsonify(
-            {
-                "order_id": rec.order_id,
-                "total_amount": str(rec.total_amount),
-                "change_amount": str(rec.change_amount),
-                "order_status": result["order_status"].value,
-                "table_released": result["table_released"],
+def api_checkout_order(order_id: int) -> Any:
+    global INVOICE_SEQ
+    payload = request.get_json(silent=True) or {}
+    method = payload.get("method", "cash")
+
+    for o in ORDERS:
+        if int(o.get("id", -1)) == int(order_id):
+            if o.get("status") in ("paid", "da_thanh_toan"):
+                return jsonify({"message": f"Đơn #{order_id} đã thanh toán trước đó."}), 200
+
+            o["status"] = "da_thanh_toan"
+            o["payment_method"] = method
+
+            table_id = o.get("table_id")
+            if table_id is not None:
+                _sync_table_status(int(table_id), "empty")
+
+            invoice = {
+                "invoice_id": INVOICE_SEQ,
+                "order_id": o["id"],
+                "table_id": table_id,
+                "table_name": o.get("table_name", "-"),
+                "items": o.get("items", []),
+                "total": o.get("total", 0),
+                "payment_method": method,
+                "paid_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
             }
-        )
-    except (AuthError, PermissionDeniedError) as exc:
-        return jsonify({"error": str(exc)}), 403
-    except (PaymentError, AttributeError) as exc:
-        return jsonify({"error": str(exc)}), 400
+            INVOICE_SEQ += 1
+            INVOICES.append(invoice)
+
+            return jsonify(
+                {
+                    "message": f"Đã thanh toán đơn #{order_id} & lưu hóa đơn #{invoice['invoice_id']}.",
+                    "invoice": invoice,
+                }
+            ), 200
+
+    return jsonify({"error": f"Không tìm thấy đơn #{order_id}"}), 404
+
+
+@app.get("/api/invoices")
+def api_list_invoices() -> Any:
+    return jsonify({"items": INVOICES})
+
+
+@app.get("/api/revenue/summary")
+def api_revenue_summary() -> Any:
+    total_invoices = sum(float(inv.get("total", 0) or 0) for inv in INVOICES)
+    return jsonify(
+        {
+            "invoice_count": len(INVOICES),
+            "total_revenue": total_invoices,
+            "invoices": INVOICES,
+        }
+    )
 
 
 @app.get("/api/revenue/daily")
@@ -219,81 +388,6 @@ def api_top_items() -> Any:
     return jsonify(rows)
 
 
-@app.get("/goimon.html")
-def goimon_page() -> Any:
-    return send_from_directory(BASE_DIR, "goimon.html")
-
-
-@app.get("/nhanvien.html")
-def nhanvien_page() -> Any:
-    return send_from_directory(BASE_DIR, "nhanvien.html")
-
-
-def _safe_list_repo(repo: Any) -> list[Any]:
-    if repo is None:
-        return []
-    for method in ("get_all", "list_all", "find_all"):
-        if hasattr(repo, method):
-            try:
-                res = getattr(repo, method)()
-                if isinstance(res, dict):
-                    return list(res.values())
-                return list(res)
-            except Exception:
-                pass
-    for attr in ("_items", "_data", "_tables", "_products", "_users", "items"):
-        data = getattr(repo, attr, None)
-        if isinstance(data, dict):
-            return list(data.values())
-        if isinstance(data, list):
-            return data
-    return []
-
-
-@app.get("/api/tables")
-def api_tables() -> Any:
-    raw = _safe_list_repo(table_repo)
-    items = [
-        {
-            "id": getattr(t, "id", getattr(t, "table_id", i + 1)),
-            "name": getattr(t, "name", getattr(t, "table_name", f"Bàn {i + 1}")),
-            "status": str(getattr(t, "status", "Trống")),
-        }
-        for i, t in enumerate(raw)
-    ]
-    if not items:
-        items = [{"id": i, "name": f"Bàn {i}", "status": "Trống"} for i in range(1, 7)]
-    return jsonify({"items": items})
-
-
-@app.get("/api/products")
-def api_products() -> Any:
-    raw = _safe_list_repo(product_repo)
-    items = [
-        {
-            "id": getattr(p, "id", getattr(p, "product_id", i + 1)),
-            "name": getattr(p, "name", getattr(p, "product_name", f"Món {i + 1}")),
-            "price": float(getattr(p, "price", getattr(p, "unit_price", 0)) or 0),
-        }
-        for i, p in enumerate(raw)
-    ]
-    if not items:
-        items = [
-        {"id": 1, "name": "Mỳ cay hải sản", "price": 55000},
-        {"id": 2, "name": "Mỳ cay bò Mỹ", "price": 59000},
-        {"id": 3, "name": "Mỳ cay thập cẩm", "price": 62000},
-        {"id": 4, "name": "Mỳ cay bạch tuộc", "price": 60000},
-        {"id": 5, "name": "Mỳ cay kim chi xúc xích", "price": 52000},
-        {"id": 6, "name": "Mỳ cay sườn sụn", "price": 65000},
-        {"id": 7, "name": "Kimbap chiên", "price": 35000},
-        {"id": 8, "name": "Tokbokki phô mai", "price": 45000},
-        {"id": 9, "name": "Trà đào cam sả", "price": 29000},
-    ]
-    return jsonify({"items": items})
-
-
-
-
 @app.get("/api/users")
 def api_users() -> Any:
     raw = _safe_list_repo(user_repo)
@@ -312,15 +406,6 @@ def api_users() -> Any:
     return jsonify({"items": items})
 
 
-@app.post("/api/orders/create")
-def api_create_order() -> Any:
-    data = request.get_json(silent=True) or {}
-    table_id = data.get("table_id")
-    items = data.get("items") or []
-    if not table_id or not items:
-        return jsonify({"ok": False, "message": "Thiếu bàn hoặc danh sách món."}), 400
-    return jsonify({"ok": True, "message": f"Đã nhận {len(items)} món cho bàn {table_id} (sẵn sàng nối order_repo)."})
-
 @app.get("/api/combos")
 def api_combos() -> Any:
     return jsonify([
@@ -337,5 +422,7 @@ def api_promotions() -> Any:
         {"id": 2, "type": "Mua 1 tặng 1", "detail": "Cuối tuần · tối đa 2 lượt/đơn", "status": "sap_dien_ra"},
         {"id": 3, "type": "Giảm theo món", "detail": "Giảm 5.000đ", "status": "dang_chay"},
     ])
+
+
 if __name__ == "__main__":
     app.run(host="127.0.0.1", port=5000, debug=True)

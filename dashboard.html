@@ -18,143 +18,377 @@
     .topbar,.card,.kpi{background:var(--card);border:1px solid var(--border);border-radius:14px}
     .topbar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding:16px 20px;margin-bottom:18px}
     .card{padding:18px}.btn{border:1px solid var(--border);background:#fff;color:var(--text);padding:8px 13px;border-radius:10px;font-weight:600;font-size:13px;cursor:pointer}
+    .btn.secondary{background:#f3f4f6}
     .grid-kpi{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:16px}
     .kpi{padding:15px}.kpi-val{font-size:26px;font-weight:800;margin:6px 0 4px}.kpi-sub{font-size:12px;color:var(--muted)}
     .grid-2{display:grid;grid-template-columns:2fr 1fr;gap:14px;margin-bottom:16px}.grid-eq{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
     .track{height:7px;background:#E5E7EB;border-radius:999px;overflow:hidden;margin-top:8px}.fill{height:100%;border-radius:999px}
+    .err-banner{display:none;background:#FEF2F2;border:1px solid #FCA5A5;color:#991B1B;padding:10px 14px;border-radius:12px;margin-bottom:14px;font-size:13px}
     .toast{position:fixed;right:18px;bottom:18px;background:#111827;color:#fff;padding:10px 14px;border-radius:10px;font-size:13px;opacity:0;transition:.2s;pointer-events:none}.toast.show{opacity:1}
     @media(max-width:1050px){.grid-kpi{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-2,.grid-eq{grid-template-columns:1fr}}
     @media(max-width:760px){.app-shell{flex-direction:column}.sidebar{width:100%;height:auto;position:static;flex-direction:row;flex-wrap:wrap}}
   </style>
 </head>
-<script>
-  async function loginUser(username, password) {
-    const res = await fetch("/api/auth/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username, password }),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      alert(data.error || "Đăng nhập thất bại");
-      return null;
-    }
-    alert(`Xin chào ${data.username} (${data.role})`);
-    return data;
-  }
-
-  async function checkoutOrder(orderId, method = "cash", amountGiven = null, discount = 0) {
-    const res = await fetch(`/api/orders/${orderId}/checkout`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        method,
-        amount_given: amountGiven,
-        discount,
-      }),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      alert(data.error || "Thanh toán thất bại");
-      return null;
-    }
-    alert(
-      `Đã thanh toán đơn #${data.order_id}. Tổng: ${data.total_amount}đ | Tiền thừa: ${data.change_amount}đ`
-    );
-    return data;
-  }
-
-  async function loadDashboardStats() {
-    const today = new Date().toISOString().slice(0, 10);
-
-    const revRes = await fetch(`/api/revenue/daily?date=${today}`);
-    if (revRes.ok) {
-      const revData = await revRes.json();
-      const revEl = document.getElementById("daily-revenue");
-      const countEl = document.getElementById("daily-orders");
-      if (revEl) revEl.textContent = `${Number(revData.total_revenue).toLocaleString("vi-VN")}đ`;
-      if (countEl) countEl.textContent = revData.order_count;
-    }
-
-    const topRes = await fetch("/api/revenue/top-items?limit=5");
-    if (topRes.ok) {
-      const items = await topRes.json();
-      const listEl = document.getElementById("top-items-list");
-      if (listEl) {
-        listEl.innerHTML = items
-          .map(
-            (item) =>
-              `<li>${item.name} — SL: ${item.quantity} (${Number(item.revenue).toLocaleString("vi-VN")}đ)</li>`
-          )
-          .join("");
-      }
-    }
-  }
-
-  document.addEventListener("DOMContentLoaded", loadDashboardStats);
-</script>
 <body>
   <div class="app-shell">
     <aside class="sidebar">
-      <div class="brand"><div class="brand-badge">S</div><div><div style="font-weight:800">Mỳ cay Seouly</div><div style="font-size:12px;color:var(--muted)">Quản lý quán</div></div></div>
+      <div class="brand">
+        <div class="brand-badge">S</div>
+        <div>
+          <div style="font-weight:800">Mỳ cay Seouly</div>
+          <div style="font-size:12px;color:var(--muted)">Quản lý quán</div>
+        </div>
+      </div>
       <a class="nav active" href="./dashboard.html">Tổng quan</a>
       <a class="nav" href="./goimon.html">Gọi món & KDS</a>
       <a class="nav" href="./nhanvien.html">Nhân viên</a>
     </aside>
+
     <main class="main">
+      <div id="errBanner" class="err-banner"></div>
+
       <header class="topbar">
-        <div><h1 style="margin:0;font-size:22px">Tổng quan</h1><div id="updatedText" style="font-size:13px;color:var(--muted)"></div></div>
+        <div>
+          <h1 style="margin:0;font-size:22px">Tổng quan</h1>
+          <div id="updatedText" style="font-size:13px;color:var(--muted)"></div>
+        </div>
         <div style="display:flex;gap:8px">
-          <select id="rangeFilter" class="btn"><option value="today">Hôm nay</option><option value="7d">7 ngày</option><option value="30d">30 ngày</option></select>
-          <button id="resetBtn" class="btn">Đặt lại mẫu</button>
+          <select id="rangeFilter" class="btn">
+            <option value="today">Hôm nay</option>
+            <option value="7d">7 ngày</option>
+            <option value="30d">30 ngày</option>
+          </select>
+          <button id="resetBtn" class="btn" type="button">Đặt lại mẫu</button>
         </div>
       </header>
+
       <section id="kpiGrid" class="grid-kpi"></section>
+
       <section class="grid-2">
-        <div class="card"><div style="display:flex;justify-content:space-between;margin-bottom:8px"><strong>Doanh thu theo ngày</strong><span style="font-size:12px;color:var(--muted)">VNĐ</span></div><canvas id="revChart" height="110"></canvas></div>
-        <div class="card"><div style="display:flex;justify-content:space-between;margin-bottom:8px"><strong>Kênh bán</strong><button id="chBtn" class="btn">Theo đơn</button></div><canvas id="chChart" height="180"></canvas></div>
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;margin-bottom:8px">
+            <strong>Doanh thu theo ngày</strong>
+            <span style="font-size:12px;color:var(--muted)">VNĐ</span>
+          </div>
+          <canvas id="revChart" height="110"></canvas>
+        </div>
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;margin-bottom:8px">
+            <strong>Kênh bán</strong>
+            <button id="chBtn" class="btn" type="button">Theo đơn</button>
+          </div>
+          <canvas id="chChart" height="180"></canvas>
+        </div>
       </section>
-      <section class="grid-eq">
+
+      <section class="grid-eq" style="margin-bottom:16px">
         <div class="card"><strong>Top 5 bán chạy</strong><div id="topSell" style="margin-top:10px"></div></div>
         <div class="card"><strong>Top 5 bán chậm</strong><div id="topSlow" style="margin-top:10px"></div></div>
       </section>
+
+      <section class="card" style="margin-bottom:16px">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+          <div>
+            <h3 style="margin:0">Hóa đơn đã thanh toán</h3>
+            <div style="font-size:13px;color:var(--muted);margin-top:4px">
+              Doanh thu tạm tính: <b id="kpi-revenue">0đ</b> · Số hóa đơn: <b id="kpi-invoices">0</b>
+            </div>
+          </div>
+          <button id="reloadInvoicesBtn" class="btn secondary" type="button">Làm mới</button>
+        </div>
+        <div style="overflow:auto;margin-top:10px">
+          <table style="width:100%;border-collapse:collapse">
+            <thead>
+              <tr>
+                <th style="text-align:left;padding:8px;border-bottom:1px solid #e5e7eb">Hóa đơn</th>
+                <th style="text-align:left;padding:8px;border-bottom:1px solid #e5e7eb">Đơn</th>
+                <th style="text-align:left;padding:8px;border-bottom:1px solid #e5e7eb">Bàn</th>
+                <th style="text-align:left;padding:8px;border-bottom:1px solid #e5e7eb">Tổng tiền</th>
+                <th style="text-align:left;padding:8px;border-bottom:1px solid #e5e7eb">Thanh toán / Thời gian</th>
+              </tr>
+            </thead>
+            <tbody id="invoices-body">
+              <tr><td colspan="5" style="padding:8px;color:var(--muted)">Đang tải...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="grid-eq">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+            <h3 style="margin:0">Combo đang bán</h3>
+            <button id="reloadCatalogBtn" class="btn secondary" type="button">Làm mới</button>
+          </div>
+          <div id="combos-list" style="color:var(--muted);font-size:13px">Đang tải...</div>
+        </div>
+        <div class="card">
+          <h3 style="margin-top:0">Chương trình khuyến mãi</h3>
+          <div id="promotions-list" style="color:var(--muted);font-size:13px">Đang tải...</div>
+        </div>
+      </section>
     </main>
   </div>
+
   <div id="toast" class="toast"></div>
+
   <script>
-    const KEY="seouly_state_v1";
-    const DEF={updatedAt:"14:32",dashboard:{revenueToday:4850000,ordersToday:62,tablesBusy:7,tablesTotal:12,maxWaitMinutes:12,profitEst:1920000,revenue7d:[3100000,3650000,3420000,4180000,3950000,4520000,4850000],channelsOrders:{dineIn:38,takeaway:14,delivery:10},channelsRevenue:{dineIn:3120000,takeaway:1050000,delivery:680000},topSelling:[{name:"Mỳ hải sản",cat:"Mỳ cay · Cấp 3",qty:128,rev:6272000},{name:"Mỳ bò Mỹ",cat:"Mỳ cay · Cấp 2",qty:104,rev:5096000},{name:"Mỳ kim chi",cat:"Mỳ cay · Cấp 4",qty:91,rev:4095000},{name:"Trà đào cam sả",cat:"Đồ uống",qty:76,rev:1900000},{name:"Mỳ trứng",cat:"Mỳ cay · Cấp 1",qty:52,rev:2028000}],topSlow:[{name:"Combo 2 người",cat:"Combo",qty:12,rev:1548000},{name:"Kimbap chiên",cat:"Món phụ",qty:9,rev:315000},{name:"Chả cá Hàn",cat:"Topping",qty:7,rev:175000},{name:"Nước cam",cat:"Đồ uống",qty:5,rev:125000},{name:"Tokbokki",cat:"Món phụ",qty:3,rev:105000}]},menu:[{id:1,name:"Mỳ cay hải sản",cat:"Mỳ",price:49000,available:true,isNoodle:true},{id:2,name:"Mỳ cay bò Mỹ",cat:"Mỳ",price:52000,available:true,isNoodle:true},{id:3,name:"Mỳ cay kim chi",cat:"Mỳ",price:45000,available:true,isNoodle:true},{id:4,name:"Bò Mỹ thêm",cat:"Topping",price:15000,available:true,isNoodle:false},{id:5,name:"Trà đào cam sả",cat:"Đồ uống",price:25000,available:true,isNoodle:false},{id:6,name:"Kimbap chiên",cat:"Món phụ",price:35000,available:false,isNoodle:false}],kdsOrders:[{id:"DH-101",table:"Bàn 03",items:"Mỳ hải sản (Cấp 3) - Ít hành",wait:9,status:"Mới"},{id:"DH-102",table:"Bàn 07",items:"Mỳ bò Mỹ (Cấp 5) + Phô mai",wait:16,status:"Đang làm"}],staff:[{id:1,name:"Nguyễn Minh Anh",role:"Quản lý",phone:"0901234567",shift:"Sáng",status:"Đang làm",rate:32000,hours:160,bonus:500000},{id:2,name:"Trần Quốc Bảo",role:"Thu ngân",phone:"0912345678",shift:"Chiều",status:"Đang làm",rate:28000,hours:152,bonus:200000},{id:3,name:"Lê Thu Hà",role:"Bếp",phone:"0923456789",shift:"Tối",status:"Đi trễ",rate:30000,hours:144,bonus:0},{id:4,name:"Phạm Gia Huy",role:"Phục vụ",phone:"0934567890",shift:"Sáng",status:"Nghỉ",rate:24000,hours:120,bonus:0}]};
-    const load=()=>JSON.parse(localStorage.getItem(KEY)||"null")||JSON.parse(JSON.stringify(DEF));
-    const save=s=>{s.updatedAt=new Date().toTimeString().slice(0,5);localStorage.setItem(KEY,JSON.stringify(s));};
-    const vnd=n=>`${Number(n||0).toLocaleString("vi-VN")}đ`;
-    const toast=m=>{const el=document.getElementById("toast");el.textContent=m;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),2200);};
-    let state=load(),mode="orders",revChart,chChart;
-    function render(){
-      const d=state.dashboard,mult=document.getElementById("rangeFilter").value==="30d"?4.2:1;
-      document.getElementById("updatedText").textContent=`Cập nhật lúc ${state.updatedAt}`;
-      const occ=Math.round(d.tablesBusy/Math.max(1,d.tablesTotal)*100);
-      const occColor=occ>80?"var(--danger)":occ>=50?"var(--warn)":"var(--ok)";
-      const kpis=[
-        {l:"Doanh thu",v:vnd(d.revenueToday*mult),s:"Đã thanh toán",h:"./goimon.html"},
-        {l:"Số đơn",v:`${Math.round(d.ordersToday*mult)} đơn`,s:"TB 78.000đ/đơn",h:"./goimon.html"},
-        {l:"Bàn có khách",v:`${d.tablesBusy}/${d.tablesTotal}`,s:`Lấp đầy ${occ}%`,h:"./goimon.html",bar:occ,c:occColor},
-        {l:"Đơn chờ bếp",v:`${state.kdsOrders.length} đơn`,s:`Lâu nhất ${d.maxWaitMinutes}p`,h:"./goimon.html",danger:d.maxWaitMinutes>15},
-        {l:"Lợi nhuận ước tính",v:vnd(d.profitEst*mult),s:"Chưa gồm chi phí cố định",h:"./dashboard.html"}
-      ];
-      document.getElementById("kpiGrid").innerHTML=kpis.map(k=>`<a href="${k.h}" style="text-decoration:none;color:inherit"><div class="kpi"><div style="font-size:13px;color:var(--muted);font-weight:600">${k.l}</div><div class="kpi-val" style="color:${k.danger?"var(--danger)":"var(--text)"}">${k.v}</div><div class="kpi-sub">${k.s}</div>${k.bar!=null?`<div class="track"><div class="fill" style="width:${k.bar}%;background:${k.c}"></div></div>`:""}</div></a>`).join("");
-      const rank=(arr,id,col)=>{const m=Math.max(1,...arr.map(x=>x.qty));document.getElementById(id).innerHTML=arr.map((x,i)=>`<div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;font-size:13px"><span><b>#${i+1} ${x.name}</b> <span style="color:var(--muted)">· ${x.cat}</span></span><span><b>${x.qty}</b> <span style="color:var(--muted)">(${vnd(x.rev)})</span></span></div><div class="track"><div class="fill" style="width:${Math.round(x.qty/m*100)}%;background:${col}"></div></div></div>`).join("");};
-      rank(d.topSelling,"topSell","var(--brand)");rank(d.topSlow,"topSlow","#9CA3AF");
-      if(window.Chart){
-        revChart?.destroy();revChart=new Chart(document.getElementById("revChart"),{type:"bar",data:{labels:["T2","T3","T4","T5","T6","T7","CN"],datasets:[{data:d.revenue7d.map(v=>Math.round(v*mult)),backgroundColor:["#FDBA74","#FDBA74","#FDBA74","#FDBA74","#FDBA74","#FDBA74","#E8452C"],borderRadius:8}]},options:{plugins:{legend:{display:false}}}});
-        const ch=mode==="orders"?d.channelsOrders:d.channelsRevenue;
-        document.getElementById("chBtn").textContent=mode==="orders"?"Theo đơn":"Theo doanh thu";
-        chChart?.destroy();chChart=new Chart(document.getElementById("chChart"),{type:"doughnut",data:{labels:["Tại quán","Mang đi","Giao hàng"],datasets:[{data:[ch.dineIn,ch.takeaway,ch.delivery],backgroundColor:["#E8452C","#F5A623","#3B82F6"]}]}});
+    const KEY = "seouly_state_v1";
+    const DEF = {
+      updatedAt: "14:32",
+      dashboard: {
+        revenueToday: 4850000,
+        ordersToday: 62,
+        tablesBusy: 7,
+        tablesTotal: 12,
+        maxWaitMinutes: 12,
+        profitEst: 1920000,
+        revenue7d: [3100000, 3650000, 3420000, 4180000, 3950000, 4520000, 4850000],
+        channelsOrders: { dineIn: 38, takeaway: 14, delivery: 10 },
+        channelsRevenue: { dineIn: 3120000, takeaway: 1050000, delivery: 680000 },
+        topSelling: [
+          { name: "Mỳ hải sản", cat: "Mỳ cay · Cấp 3", qty: 128, rev: 6272000 },
+          { name: "Mỳ bò Mỹ", cat: "Mỳ cay · Cấp 2", qty: 104, rev: 5096000 },
+          { name: "Mỳ kim chi", cat: "Mỳ cay · Cấp 4", qty: 91, rev: 4095000 },
+          { name: "Trà đào cam sả", cat: "Đồ uống", qty: 76, rev: 1900000 },
+          { name: "Mỳ trứng", cat: "Mỳ cay · Cấp 1", qty: 52, rev: 2028000 }
+        ],
+        topSlow: [
+          { name: "Combo 2 người", cat: "Combo", qty: 12, rev: 1548000 },
+          { name: "Kimbap chiên", cat: "Món phụ", qty: 9, rev: 315000 },
+          { name: "Chả cá Hàn", cat: "Topping", qty: 7, rev: 175000 },
+          { name: "Nước cam", cat: "Đồ uống", qty: 5, rev: 125000 },
+          { name: "Tokbokki", cat: "Món phụ", qty: 3, rev: 105000 }
+        ]
+      },
+      kdsOrders: [
+        { id: "DH-101", table: "Bàn 03", items: "Mỳ hải sản (Cấp 3) - Ít hành", wait: 9, status: "Mới" },
+        { id: "DH-102", table: "Bàn 07", items: "Mỳ bò Mỹ (Cấp 5) + Phô mai", wait: 16, status: "Đang làm" }
+      ]
+    };
+
+    const showBanner = msg => {
+      const b = document.getElementById("errBanner");
+      if (!b) return;
+      b.style.display = "block";
+      b.textContent = `Lỗi giao diện: ${msg}`;
+    };
+
+    window.addEventListener("error", e => showBanner(e.message || "Script error"));
+    window.addEventListener("unhandledrejection", e => showBanner(e.reason?.message || String(e.reason || "Promise error")));
+
+    const cloneDef = () => JSON.parse(JSON.stringify(DEF));
+    const vnd = n => `${Number(n || 0).toLocaleString("vi-VN")}đ`;
+    const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+    const setHtml = (id, html) => { const el = document.getElementById(id); if (el) el.innerHTML = html; };
+    const setText = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(KEY);
+        if (!raw) return cloneDef();
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== "object") return cloneDef();
+        const base = cloneDef();
+        return {
+          ...base,
+          ...parsed,
+          dashboard: { ...base.dashboard, ...(parsed.dashboard || {}) },
+          kdsOrders: Array.isArray(parsed.kdsOrders) ? parsed.kdsOrders : base.kdsOrders
+        };
+      } catch {
+        return cloneDef();
       }
     }
-    document.getElementById("rangeFilter").onchange=render;
-    document.getElementById("chBtn").onclick=()=>{mode=mode==="orders"?"revenue":"orders";render();};
-    document.getElementById("resetBtn").onclick=()=>{localStorage.removeItem(KEY);state=load();save(state);render();toast("Đã đặt lại dữ liệu mẫu");};
-    render();
+
+    function saveState(s) {
+      s.updatedAt = new Date().toTimeString().slice(0, 5);
+      try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {}
+    }
+
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2200);
+    }
+
+    let state = loadState();
+    let mode = "orders";
+    let revChart = null;
+    let chChart = null;
+
+    function renderDashboard() {
+      const d = state.dashboard || cloneDef().dashboard;
+      const rangeEl = document.getElementById("rangeFilter");
+      const mult = rangeEl && rangeEl.value === "30d" ? 4.2 : 1;
+
+      setText("updatedText", `Cập nhật lúc ${state.updatedAt || "14:32"}`);
+
+      const occ = Math.round((Number(d.tablesBusy) || 0) / Math.max(1, Number(d.tablesTotal) || 12) * 100);
+      const occColor = occ > 80 ? "var(--danger)" : occ >= 50 ? "var(--warn)" : "var(--ok)";
+      const kdsCount = Array.isArray(state.kdsOrders) ? state.kdsOrders.length : 0;
+
+      const kpis = [
+        { l: "Doanh thu", v: vnd((d.revenueToday || 0) * mult), s: "Đã thanh toán", h: "./goimon.html" },
+        { l: "Số đơn", v: `${Math.round((d.ordersToday || 0) * mult)} đơn`, s: "TB 78.000đ/đơn", h: "./goimon.html" },
+        { l: "Bàn có khách", v: `${d.tablesBusy ?? 0}/${d.tablesTotal ?? 12}`, s: `Lấp đầy ${occ}%`, h: "./goimon.html", bar: occ, c: occColor },
+        { l: "Đơn chờ bếp", v: `${kdsCount} đơn`, s: `Lâu nhất ${d.maxWaitMinutes ?? 0}p`, h: "./goimon.html", danger: (d.maxWaitMinutes || 0) > 15 },
+        { l: "Lợi nhuận ước tính", v: vnd((d.profitEst || 0) * mult), s: "Chưa gồm chi phí cố định", h: "./dashboard.html" }
+      ];
+
+      setHtml("kpiGrid", kpis.map(k => `
+        <a href="${k.h}" style="text-decoration:none;color:inherit">
+          <div class="kpi">
+            <div style="font-size:13px;color:var(--muted);font-weight:600">${esc(k.l)}</div>
+            <div class="kpi-val" style="color:${k.danger ? "var(--danger)" : "var(--text)"}">${esc(k.v)}</div>
+            <div class="kpi-sub">${esc(k.s)}</div>
+            ${k.bar != null ? `<div class="track"><div class="fill" style="width:${k.bar}%;background:${k.c}"></div></div>` : ""}
+          </div>
+        </a>
+      `).join(""));
+
+      const rank = (arr, id, col) => {
+        const list = Array.isArray(arr) ? arr : [];
+        const maxQty = Math.max(1, ...list.map(x => Number(x.qty) || 0));
+        setHtml(id, list.map((x, i) => `
+          <div style="margin-bottom:10px">
+            <div style="display:flex;justify-content:space-between;font-size:13px">
+              <span><b>#${i + 1} ${esc(x.name)}</b> <span style="color:var(--muted)">· ${esc(x.cat)}</span></span>
+              <span><b>${esc(x.qty)}</b> <span style="color:var(--muted)">(${vnd(x.rev)})</span></span>
+            </div>
+            <div class="track"><div class="fill" style="width:${Math.round((Number(x.qty) || 0) / maxQty * 100)}%;background:${col}"></div></div>
+          </div>
+        `).join(""));
+      };
+
+      rank(d.topSelling, "topSell", "var(--brand)");
+      rank(d.topSlow, "topSlow", "#9CA3AF");
+
+      if (window.Chart) {
+        const revCanvas = document.getElementById("revChart");
+        if (revCanvas) {
+          if (revChart) revChart.destroy();
+          revChart = new Chart(revCanvas, {
+            type: "bar",
+            data: {
+              labels: ["T2", "T3", "T4", "T5", "T6", "T7", "CN"],
+              datasets: [{
+                data: (d.revenue7d || []).map(v => Math.round(Number(v || 0) * mult)),
+                backgroundColor: ["#FDBA74", "#FDBA74", "#FDBA74", "#FDBA74", "#FDBA74", "#FDBA74", "#E8452C"],
+                borderRadius: 8
+              }]
+            },
+            options: { plugins: { legend: { display: false } } }
+          });
+        }
+        const chCanvas = document.getElementById("chChart");
+        if (chCanvas) {
+          const ch = mode === "orders" ? (d.channelsOrders || {}) : (d.channelsRevenue || {});
+          setText("chBtn", mode === "orders" ? "Theo đơn" : "Theo doanh thu");
+          if (chChart) chChart.destroy();
+          chChart = new Chart(chCanvas, {
+            type: "doughnut",
+            data: {
+              labels: ["Tại quán", "Mang đi", "Giao hàng"],
+              datasets: [{
+                data: [ch.dineIn || 0, ch.takeaway || 0, ch.delivery || 0],
+                backgroundColor: ["#E8452C", "#F5A623", "#3B82F6"]
+              }]
+            }
+          });
+        }
+      }
+    }
+
+    async function loadDashboardInvoices() {
+      try {
+        const res = await fetch("/api/revenue/summary", { cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        setText("kpi-revenue", vnd(data.total_revenue));
+        setText("kpi-invoices", data.invoice_count ?? 0);
+        const items = Array.isArray(data.invoices) ? data.invoices : [];
+        if (!items.length) {
+          setHtml("invoices-body", '<tr><td colspan="5" style="padding:8px;color:var(--muted)">Chưa có hóa đơn nào.</td></tr>');
+          return;
+        }
+        setHtml("invoices-body", items.slice().reverse().map(inv => `
+          <tr>
+            <td style="padding:8px;border-bottom:1px solid #f3f4f6">#${esc(inv.invoice_id)}</td>
+            <td style="padding:8px;border-bottom:1px solid #f3f4f6">Đơn #${esc(inv.order_id)}</td>
+            <td style="padding:8px;border-bottom:1px solid #f3f4f6">${esc(inv.table_name || "-")}</td>
+            <td style="padding:8px;border-bottom:1px solid #f3f4f6"><b>${vnd(inv.total)}</b></td>
+            <td style="padding:8px;border-bottom:1px solid #f3f4f6">${esc(inv.payment_method || "cash")} · ${esc(inv.paid_at || "")}</td>
+          </tr>
+        `).join(""));
+      } catch (err) {
+        setHtml("invoices-body", `<tr><td colspan="5" style="padding:8px;color:var(--danger)">Lỗi tải hóa đơn: ${esc(err.message)}</td></tr>`);
+      }
+    }
+
+    async function loadCombosAndPromotions() {
+      try {
+        const cRes = await fetch("/api/combos", { cache: "no-store" });
+        if (!cRes.ok) throw new Error(`HTTP ${cRes.status}`);
+        const cRaw = await cRes.json();
+        const combos = Array.isArray(cRaw) ? cRaw : (cRaw.items || []);
+        setHtml("combos-list", combos.length
+          ? combos.map(c => `
+              <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #f3f4f6;color:var(--text)">
+                <span><b>${esc(c.name)}</b></span>
+                <span>
+                  <b>${vnd(c.price)}</b>
+                  <span style="margin-left:6px;font-size:12px;color:${c.status === "dang_ban" ? "var(--ok)" : "var(--muted)"}">
+                    (${c.status === "dang_ban" ? "Đang bán" : "Ngưng bán"})
+                  </span>
+                </span>
+              </div>
+            `).join("")
+          : "Chưa có combo nào."
+        );
+      } catch (err) {
+        setText("combos-list", `Lỗi tải combo: ${err.message}`);
+      }
+
+      try {
+        const pRes = await fetch("/api/promotions", { cache: "no-store" });
+        if (!pRes.ok) throw new Error(`HTTP ${pRes.status}`);
+        const pRaw = await pRes.json();
+        const promos = Array.isArray(pRaw) ? pRaw : (pRaw.items || []);
+        setHtml("promotions-list", promos.length
+          ? promos.map(p => `
+              <div style="padding:8px 0;border-bottom:1px solid #f3f4f6;color:var(--text)">
+                <div><b>${esc(p.type)}</b> <span style="font-size:12px;color:var(--muted)">(${p.status === "dang_chay" ? "Đang chạy" : "Sắp diễn ra"})</span></div>
+                <div style="font-size:12px;color:var(--muted);margin-top:2px">${esc(p.detail)}</div>
+              </div>
+            `).join("")
+          : "Chưa có khuyến mãi nào."
+        );
+      } catch (err) {
+        setText("promotions-list", `Lỗi tải khuyến mãi: ${err.message}`);
+      }
+    }
+
+    document.getElementById("rangeFilter").onchange = renderDashboard;
+    document.getElementById("chBtn").onclick = () => {
+      mode = mode === "orders" ? "revenue" : "orders";
+      renderDashboard();
+    };
+    document.getElementById("resetBtn").onclick = () => {
+      try { localStorage.removeItem(KEY); } catch {}
+      state = cloneDef();
+      saveState(state);
+      renderDashboard();
+      toast("Đã đặt lại dữ liệu mẫu");
+    };
+    document.getElementById("reloadInvoicesBtn").onclick = loadDashboardInvoices;
+    document.getElementById("reloadCatalogBtn").onclick = loadCombosAndPromotions;
+
+    renderDashboard();
+    loadDashboardInvoices();
+    loadCombosAndPromotions();
   </script>
 </body>
 </html>
