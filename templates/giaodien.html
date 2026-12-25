@@ -2380,7 +2380,7 @@
         }
 
         window.onload = function () {
-            document.getElementById('hero-art').innerHTML = getDishIconSVG('noodle-special');
+            document.getElementById('hero-art').innerHTML = `<img src="./tomi.jpg" alt="Mì Cay Seouly" class="dish-art rounded-2xl object-cover">`;
             updateClock();
             setInterval(updateClock, 1000);
             syncAllViews();
