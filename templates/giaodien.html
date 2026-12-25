@@ -1180,11 +1180,13 @@
             return `<svg viewBox="0 0 120 112" class="dish-art" aria-hidden="true">${body}</svg>`;
         }
         function getDishMedia(dish, isLarge = false) {
-            if (dish.image) {
-                const cls = isLarge
-                    ? 'w-full h-full object-cover rounded-[18px]'
-                    : 'w-16 h-16 object-cover rounded-xl border border-slate-200';
-                return `<img src="${dish.image}" alt="${dish.name}" class="${cls}" onerror="this.outerHTML=getDishIconSVG('${dish.icon}')">`;
+                if (dish.image) {
+        const isDrink = dish.category === 'Nước Uống' || (dish.code && dish.code.startsWith('NU'));
+        const fitCls = isDrink ? 'object-contain bg-amber-50 p-1.5' : 'object-cover';
+        const cls = isLarge
+            ? `w-full h-full ${fitCls} rounded-[18px]`
+            : `w-16 h-16 ${fitCls} rounded-xl border border-slate-200/80 shrink-0`;
+        return `<img src="${dish.image}" alt="${dish.name}" class="${cls}" onerror="this.outerHTML=getDishIconSVG('${dish.icon}')">`;
             }
             return getDishIconSVG(dish.icon);
         }
