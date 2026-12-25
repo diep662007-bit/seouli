@@ -1,0 +1,2392 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mì Cay Seouly - Hệ Thống Quản Lý POS & Order 7 Cấp Độ</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Be Vietnam Pro', 'sans-serif'],
+                    },
+                    colors: {
+                        seouly: {
+                            red: '#C81E1E',
+                            redDark: '#B91C1C',
+                            orange: '#EA580C',
+                            charcoal: '#2A0E0C',
+                            charcoalLight: '#431713',
+                            bg: '#FFF5EA'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        .tab-panel {
+            animation: fadeSlide 0.22s ease-out;
+        }
+        @keyframes fadeSlide {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #printable-bill, #printable-bill * {
+                visibility: visible;
+            }
+            #printable-bill {
+                position: fixed;
+                left: 0;
+                top: 0;
+                width: 100%;
+                background: white !important;
+                box-shadow: none !important;
+            }
+        }
+        .brand, #sidebar h1 { font-family: 'Bungee', 'Be Vietnam Pro', sans-serif; font-weight: 400; }
+        body { background-image: radial-gradient(#f3d3b5 1.2px, transparent 1.2px); background-size: 22px 22px; }
+        #sidebar { background-image: linear-gradient(180deg,#2A0E0C 55%,#6E120F); }
+        .hero { background: radial-gradient(circle at 85% 45%, #FF8C1A 0, #C81E1E 32%, #5C0B10 78%); }
+        .hero-art { position:absolute; right:2%; top:50%; transform:translateY(-50%); width:32%; max-width:330px; }
+        .hero-art .dish-art { width:100%; height:auto; filter:drop-shadow(0 18px 18px rgba(0,0,0,.35)); }
+        .dish-art { width:64px; height:60px; }
+        .dish-photo { height:150px; margin-bottom:12px; border-radius:18px; display:grid; place-items:center; background:radial-gradient(circle,#FFE7C2,#FFB86B); }
+        .dish-photo .dish-art { width:160px; height:140px; }
+        .scale { display:flex; flex-wrap:wrap; align-items:center; gap:4px; margin-top:14px; font-size:12px; }
+        .scale span { width:28px; height:28px; border-radius:50% 50% 50% 6px; display:grid; place-items:center; font-weight:800; color:#2A0E0C; }
+        .scale span:nth-of-type(n+6) { color:#fff; }
+        .scale b:first-child { margin-right:6px; }
+        @media (max-width:767px){ .hero-art{ display:none; } }
+    </style>
+</head>
+<body class="bg-seouly-bg text-slate-800 font-sans antialiased overflow-x-hidden selection:bg-seouly-red selection:text-white">
+
+    <!-- Toast Notifications -->
+    <div id="toast-container" class="fixed top-4 right-4 z-[60] flex flex-col gap-2 pointer-events-none"></div>
+
+    <div class="flex h-screen overflow-hidden">
+        <!-- =========================================================
+             SIDEBAR ĐIỀU HƯỚNG 5 PHÂN HỆ
+             ========================================================= -->
+        <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 w-64 bg-seouly-charcoal text-white flex flex-col transition-transform duration-300 transform -translate-x-full lg:translate-x-0 lg:static lg:inset-0 shadow-2xl">
+            <!-- Brand Header -->
+            <div class="h-16 px-5 bg-seouly-charcoalLight border-b border-white/10 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-seouly-red to-seouly-orange flex items-center justify-center shadow-lg shadow-red-600/30">
+                        <i data-lucide="flame" class="w-6 h-6 text-white fill-white"></i>
+                    </div>
+                    <div>
+                        <h1 class="font-black text-lg tracking-tight leading-none text-white">SEOULY POS</h1>
+                        <span class="text-[10px] font-bold text-orange-400 tracking-widest uppercase">Mì Cay 7 Cấp Độ</span>
+                    </div>
+                </div>
+                <button onclick="toggleSidebar()" class="lg:hidden p-1.5 text-slate-400 hover:text-white rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Navigation Links -->
+            <nav class="flex-1 px-3 py-4 space-y-1.5 overflow-y-auto">
+                <p class="px-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">Hệ thống vận hành</p>
+
+                <button onclick="switchTab('home')" id="nav-home" class="nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-bold transition-all bg-seouly-red text-white shadow-md shadow-red-600/25">
+                    <i data-lucide="home" class="w-5 h-5"></i>
+                    <span>Trang Chủ & Tổng Quan</span>
+                </button>
+
+                <button onclick="switchTab('pos')" id="nav-pos" class="nav-btn w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-semibold text-slate-300 hover:bg-white/10 hover:text-white transition-all">
+                    <div class="flex items-center gap-3">
+                        <i data-lucide="utensils-crossed" class="w-5 h-5"></i>
+                        <span>Sơ Đồ Bàn & Order</span>
+                    </div>
+                    <span id="nav-badge-tables" class="px-2 py-0.5 text-[11px] font-extrabold rounded-full bg-seouly-orange text-white">7/20</span>
+                </button>
+
+                <button onclick="switchTab('menu')" id="nav-menu" class="nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-semibold text-slate-300 hover:bg-white/10 hover:text-white transition-all">
+                    <i data-lucide="book-open" class="w-5 h-5"></i>
+                    <span>Quản Lý Menu & Giá</span>
+                </button>
+
+                <button onclick="switchTab('kds')" id="nav-kds" class="nav-btn w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-semibold text-slate-300 hover:bg-white/10 hover:text-white transition-all">
+                    <div class="flex items-center gap-3">
+                        <i data-lucide="chef-hat" class="w-5 h-5"></i>
+                        <span>Màn Hình Bếp (KDS)</span>
+                    </div>
+                    <span id="nav-badge-kds" class="px-2 py-0.5 text-[11px] font-extrabold rounded-full bg-red-500/20 text-red-400 border border-red-500/30">5</span>
+                </button>
+
+                <button onclick="switchTab('reports')" id="nav-reports" class="nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-semibold text-slate-300 hover:bg-white/10 hover:text-white transition-all">
+                    <i data-lucide="receipt" class="w-5 h-5"></i>
+                    <span>Hóa Đơn & Báo Cáo</span>
+                </button>
+            </nav>
+
+            <!-- Cashier / Shift Info -->
+            <div class="p-4 border-t border-white/10 bg-seouly-charcoalLight/60 space-y-3">
+                <div class="flex items-center justify-between text-xs">
+                    <span class="text-slate-400">Ca làm việc:</span>
+                    <select id="shift-selector" onchange="changeShift(this.value)" class="bg-seouly-charcoal text-orange-400 font-bold px-2 py-1 rounded-lg border border-white/15 outline-none cursor-pointer">
+                        <option value="Ca Sáng (08:00 - 15:00)">Ca Sáng</option>
+                        <option value="Ca Tối (15:00 - 22:30)" selected>Ca Tối</option>
+                    </select>
+                </div>
+                <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-red-600 to-amber-500 flex items-center justify-center font-extrabold text-xs text-white shrink-0">
+                        TN
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <p class="text-xs font-bold text-white truncate">Nguyễn Thảo Nhi</p>
+                        <p class="text-[11px] text-slate-400 truncate">Thu ngân trưởng • CN Hải Châu</p>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Mobile Sidebar Overlay -->
+        <div id="sidebar-overlay" onclick="toggleSidebar()" class="fixed inset-0 bg-black/50 z-30 hidden lg:hidden backdrop-blur-xs"></div>
+
+        <!-- =========================================================
+             KHU VỰC NỘI DUNG CHÍNH
+             ========================================================= -->
+        <div class="flex-1 flex flex-col min-w-0 overflow-hidden">
+            <!-- Top Header Bar -->
+            <header class="h-16 bg-white border-b border-slate-200 px-4 lg:px-6 flex items-center justify-between gap-4 shrink-0 z-20">
+                <div class="flex items-center gap-3">
+                    <button onclick="toggleSidebar()" class="lg:hidden p-2 rounded-xl text-slate-600 hover:bg-slate-100">
+                        <i data-lucide="menu" class="w-6 h-6"></i>
+                    </button>
+                    <div>
+                        <h2 id="header-page-title" class="text-base sm:text-lg font-extrabold text-slate-900">Trang Chủ & Tổng Quan Hoạt Động</h2>
+                        <div class="flex items-center gap-2 text-xs text-slate-500">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                            <span id="header-shift-label" class="font-semibold text-seouly-orange">Ca Tối (15:00 - 22:30)</span>
+                            <span>•</span>
+                            <span id="header-clock" class="font-mono font-semibold text-slate-700">--:--:--</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quick Header Actions -->
+                <div class="flex items-center gap-2 sm:gap-3">
+                    <button onclick="openQuickEmptyTable()" class="hidden sm:flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-red-50 text-seouly-red hover:bg-seouly-red hover:text-white text-xs font-bold transition">
+                        <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                        <span>Mở Bàn Mới</span>
+                    </button>
+                    <button onclick="openTakeawayOrder()" class="hidden md:flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-orange-50 text-seouly-orange hover:bg-seouly-orange hover:text-white text-xs font-bold transition">
+                        <i data-lucide="shopping-bag" class="w-4 h-4"></i>
+                        <span>Order Mang Về</span>
+                    </button>
+                    <button onclick="switchTab('kds')" class="relative p-2.5 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 transition" title="Xem màn hình bếp">
+                        <i data-lucide="flame" class="w-5 h-5 text-seouly-red"></i>
+                        <span id="header-kds-dot" class="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-seouly-red text-white text-[10px] font-extrabold flex items-center justify-center border-2 border-white">5</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Main Scrollable Viewport -->
+            <main class="flex-1 overflow-y-auto p-4 lg:p-6">
+
+                <!-- =========================================================
+                     PHÂN HỆ 1: TRANG CHỦ & TỔNG QUAN (HOME & DASHBOARD)
+                     ========================================================= -->
+                <section id="panel-home" class="tab-panel space-y-6">
+                    <!-- Welcome Brand Banner -->
+                    <div class="hero rounded-3xl p-6 sm:p-8 text-white shadow-lg relative overflow-hidden">
+                        <div class="hero-art" id="hero-art"></div>
+                        <div class="relative z-10 flex flex-col items-start gap-5 md:max-w-[62%]">
+                            <div>
+                                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-xs text-orange-300 text-xs font-bold mb-2">
+                                    <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                                    <span>HỆ THỐNG QUẢN LÝ & THU NGÂN CHUYÊN NGHIỆP</span>
+                                </div>
+                                <h1 class="brand text-2xl sm:text-4xl leading-tight">Mì Cay Seouly - Chuẩn Vị Hàn Quốc 7 Cấp Độ</h1>
+                                <p class="text-xs sm:text-sm text-slate-200 mt-1.5 max-w-2xl">Theo dõi trạng thái bàn trống theo thời gian thực, tiếp nhận order chọn cấp độ cay từ 0 đến 7, đồng bộ phiếu chế biến xuống bếp và thanh toán VietQR siêu tốc.</p>
+                                <div class="scale" aria-label="Thang độ cay từ 0 đến 7"><b>Độ cay</b><span style="background:#FFE9B0">0</span><span style="background:#FFD166">1</span><span style="background:#FFB238">2</span><span style="background:#FF8C1A">3</span><span style="background:#F4621F">4</span><span style="background:#E03A1E">5</span><span style="background:#B51B1B">6</span><span style="background:#6E0B14">7</span><b>🌶️</b></div>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+                                <button onclick="openQuickEmptyTable()" class="px-4 py-2.5 rounded-xl bg-white text-seouly-red hover:bg-orange-50 font-extrabold text-xs sm:text-sm shadow-md transition flex items-center gap-2">
+                                    <i data-lucide="plus" class="w-4 h-4"></i>
+                                    <span>Mở Bàn Mới</span>
+                                </button>
+                                <button onclick="openTakeawayOrder()" class="px-4 py-2.5 rounded-xl bg-seouly-orange hover:bg-orange-600 text-white font-extrabold text-xs sm:text-sm shadow-md transition flex items-center gap-2">
+                                    <i data-lucide="shopping-bag" class="w-4 h-4"></i>
+                                    <span>Order Nhanh Mang Về</span>
+                                </button>
+                                <button onclick="switchTab('kds')" class="px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/20 font-bold text-xs sm:text-sm transition flex items-center gap-2">
+                                    <i data-lucide="chef-hat" class="w-4 h-4"></i>
+                                    <span>Xem Bếp</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 4 KPI Cards Cập Nhật Động -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 lg:gap-5">
+                        <!-- KPI 1: Số bàn trống & Trạng thái -->
+                        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Số bàn trống hiện tại</span>
+                                <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                                    <i data-lucide="layout-grid" class="w-5 h-5"></i>
+                                </div>
+                            </div>
+                            <div class="mt-3 flex items-baseline justify-between">
+                                <h3 id="kpi-empty-tables" class="text-2xl font-black text-emerald-600">13 / 20 bàn</h3>
+                                <span id="kpi-occupied-badge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-red-50 text-seouly-red">7 đang phục vụ</span>
+                            </div>
+                            <p id="kpi-table-breakdown" class="text-xs text-slate-500 mt-2">Trống: 13 • Có khách: 6 • Chờ TT: 1</p>
+                        </div>
+
+                        <!-- KPI 2: Doanh thu ca hiện tại (Đã thu + Tạm tính đang ăn) -->
+                        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Doanh thu ca hiện tại</span>
+                                <div class="w-10 h-10 rounded-xl bg-red-50 text-seouly-red flex items-center justify-center">
+                                    <i data-lucide="banknote" class="w-5 h-5"></i>
+                                </div>
+                            </div>
+                            <div class="mt-3">
+                                <h3 id="kpi-total-revenue" class="text-2xl font-black text-slate-900">0đ</h3>
+                            </div>
+                            <p id="kpi-revenue-detail" class="text-xs text-slate-500 mt-2">Đã thu: 0đ • Đang phục vụ: 0đ</p>
+                        </div>
+
+                        <!-- KPI 3: Đơn đang chế biến tại Bếp -->
+                        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Đơn đang chế biến tại Bếp</span>
+                                <div class="w-10 h-10 rounded-xl bg-orange-50 text-seouly-orange flex items-center justify-center">
+                                    <i data-lucide="flame" class="w-5 h-5"></i>
+                                </div>
+                            </div>
+                            <div class="mt-3 flex items-baseline justify-between">
+                                <h3 id="kpi-kds-count" class="text-2xl font-black text-seouly-orange">5 món</h3>
+                                <button onclick="switchTab('kds')" class="text-xs font-bold text-seouly-red hover:underline">Mở Bếp →</button>
+                            </div>
+                            <p class="text-xs text-slate-500 mt-2">Thời gian ra món trung bình: 6 phút</p>
+                        </div>
+
+                        <!-- KPI 4: Cấp độ cay bán chạy nhất -->
+                        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Cấp độ cay hot hôm nay</span>
+                                <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+                                    <i data-lucide="award" class="w-5 h-5"></i>
+                                </div>
+                            </div>
+                            <div class="mt-3 flex items-baseline justify-between">
+                                <h3 id="kpi-top-spicy" class="text-2xl font-black text-slate-900">Cấp 1 & Cấp 2</h3>
+                                <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">64% khách chọn</span>
+                            </div>
+                            <p class="text-xs text-slate-500 mt-2">Món top: Mì Kim Chi Hải Sản</p>
+                        </div>
+                    </div>
+
+                    <!-- Grid Tình trạng Bàn theo Khu vực & Kitchen Display Mini -->
+                    <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+                        <!-- Lưới xem nhanh Tình trạng Bàn theo Khu vực -->
+                        <div class="xl:col-span-7 bg-white p-5 lg:p-6 rounded-2xl border border-slate-200/80 shadow-xs">
+                            <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-100">
+                                <div>
+                                    <h3 class="text-base font-extrabold text-slate-900">Tình Trạng Bàn Theo Khu Vực</h3>
+                                    <p class="text-xs text-slate-500">Nhấn trực tiếp vào bàn bất kỳ để gọi món hoặc thanh toán</p>
+                                </div>
+                                <div class="flex flex-wrap items-center gap-3 text-xs font-semibold">
+                                    <span class="flex items-center gap-1.5"><i class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></i>Trống</span>
+                                    <span class="flex items-center gap-1.5"><i class="w-2.5 h-2.5 rounded-full bg-seouly-red inline-block"></i>Đang ăn</span>
+                                    <span class="flex items-center gap-1.5"><i class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></i>Chờ TT</span>
+                                    <span class="flex items-center gap-1.5"><i class="w-2.5 h-2.5 rounded-full bg-purple-500 inline-block"></i>Đặt trước</span>
+                                </div>
+                            </div>
+
+                            <div id="home-zones-container" class="mt-4 space-y-5">
+                                <!-- Render các khu vực Tầng 1, Tầng 2, Khu VIP / Mang về bằng JS -->
+                            </div>
+                        </div>
+
+                        <!-- Kitchen Display Mini -->
+                        <div class="xl:col-span-5 bg-white p-5 lg:p-6 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col">
+                            <div class="flex items-center justify-between pb-4 border-b border-slate-100">
+                                <div class="flex items-center gap-2">
+                                    <span class="w-2.5 h-2.5 rounded-full bg-seouly-red animate-ping"></span>
+                                    <h3 class="text-base font-extrabold text-slate-900">Tiến Độ Bếp (Kitchen Mini)</h3>
+                                </div>
+                                <button onclick="switchTab('kds')" class="text-xs font-bold text-seouly-red hover:underline">Toàn màn hình Bếp →</button>
+                            </div>
+
+                            <div id="home-kds-mini-list" class="mt-4 space-y-3 flex-1 overflow-y-auto max-h-[460px] pr-1">
+                                <!-- Render danh sách món bếp mini bằng JS -->
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- =========================================================
+                     PHÂN HỆ 2: SƠ ĐỒ BÀN, TRẠNG THÁI & ORDER MÓN ĂN (POS)
+                     ========================================================= -->
+                <section id="panel-pos" class="tab-panel hidden">
+                    <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+
+                        <!-- CỘT TRÁI (4/12): SƠ ĐỒ BÀN & TRẠNG THÁI -->
+                        <div class="xl:col-span-4 bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs">
+                            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                                <div>
+                                    <h3 class="text-sm font-extrabold text-slate-900">Sơ Đồ Bàn & Khu Vực</h3>
+                                    <p id="pos-table-summary" class="text-[11px] text-slate-500 mt-0.5">Trống: 13 | Đang ăn: 6 | Chờ TT: 1</p>
+                                </div>
+                                <button onclick="openTransferMergeModal()" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1 transition" title="Chuyển bàn hoặc Gộp bàn">
+                                    <i data-lucide="arrow-left-right" class="w-3.5 h-3.5 text-seouly-orange"></i>
+                                    <span>Chuyển / Gộp</span>
+                                </button>
+                            </div>
+
+                            <!-- Tabs Khu vực -->
+                            <div class="flex gap-1 bg-slate-100 p-1 rounded-xl text-xs font-bold mt-3">
+                                <button onclick="setPosZoneFilter('all', this)" class="pos-zone-btn flex-1 py-1.5 rounded-lg bg-white text-slate-900 shadow-2xs">Tất cả (20)</button>
+                                <button onclick="setPosZoneFilter('Tầng 1', this)" class="pos-zone-btn flex-1 py-1.5 rounded-lg text-slate-600">Tầng 1</button>
+                                <button onclick="setPosZoneFilter('Tầng 2', this)" class="pos-zone-btn flex-1 py-1.5 rounded-lg text-slate-600">Tầng 2</button>
+                                <button onclick="setPosZoneFilter('VIP & Mang về', this)" class="pos-zone-btn flex-1 py-1.5 rounded-lg text-slate-600">VIP/MV</button>
+                            </div>
+
+                            <!-- Lọc trạng thái nhanh -->
+                            <div class="flex gap-1.5 overflow-x-auto py-2.5 no-scrollbar text-[11px] font-bold">
+                                <button onclick="setPosStatusFilter('all', this)" class="pos-status-btn shrink-0 px-2.5 py-1 rounded-lg bg-seouly-charcoal text-white">Tất cả</button>
+                                <button onclick="setPosStatusFilter('empty', this)" class="pos-status-btn shrink-0 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200">🟢 Bàn trống</button>
+                                <button onclick="setPosStatusFilter('occupied', this)" class="pos-status-btn shrink-0 px-2.5 py-1 rounded-lg bg-red-50 text-seouly-red border border-red-200">🔴 Đang phục vụ</button>
+                                <button onclick="setPosStatusFilter('paying', this)" class="pos-status-btn shrink-0 px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 border border-amber-200">🟡 Chờ thanh toán</button>
+                                <button onclick="setPosStatusFilter('reserved', this)" class="pos-status-btn shrink-0 px-2.5 py-1 rounded-lg bg-purple-50 text-purple-700 border border-purple-200">🟣 Đặt trước</button>
+                            </div>
+
+                            <!-- Lưới thẻ bàn -->
+                            <div id="pos-tables-grid" class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-2 2xl:grid-cols-3 gap-2.5 max-h-[540px] overflow-y-auto pr-1 pt-1">
+                                <!-- Render danh sách bàn bằng JS -->
+                            </div>
+                        </div>
+
+                        <!-- CỘT GIỮA (4/12): GIAO DIỆN ORDER MÓN ĂN & MENU GIÁ CẢ -->
+                        <div class="xl:col-span-4 bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs">
+                            <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                                <h3 class="text-sm font-extrabold text-slate-900 shrink-0">Menu Món Ăn</h3>
+                                <div class="relative flex-1 max-w-[210px]">
+                                    <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                                    <input type="text" id="pos-search-input" onkeyup="renderPosMenuGrid()" placeholder="Tìm tên hoặc mã món..." class="w-full pl-8 pr-3 py-1.5 bg-slate-100 rounded-xl text-xs outline-none focus:bg-white focus:ring-2 focus:ring-seouly-red/30">
+                                </div>
+                            </div>
+
+                            <!-- Danh mục thực đơn -->
+                            <div class="flex gap-1.5 overflow-x-auto py-3 no-scrollbar">
+                                <button onclick="setPosMenuCategory('all', this)" class="pos-cat-tab shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-seouly-red text-white">Tất cả</button>
+                                <button onclick="setPosMenuCategory('Mì Cay 7 Cấp Độ', this)" class="pos-cat-tab shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200">🍜 Mì Cay 7 Cấp</button>
+                                <button onclick="setPosMenuCategory('Lẩu Tokbokki & Kim Chi', this)" class="pos-cat-tab shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200">🍲 Lẩu Hàn Quốc</button>
+                                <button onclick="setPosMenuCategory('Món Ăn Kèm', this)" class="pos-cat-tab shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200">🍢 Món Ăn Kèm</button>
+                                <button onclick="setPosMenuCategory('Nước Giải Khát & Trà Sữa', this)" class="pos-cat-tab shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200">🍹 Đồ Uống</button>
+                            </div>
+
+                            <!-- Danh sách thẻ món ăn -->
+                            <div id="pos-menu-list" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2 gap-2.5 max-h-[545px] overflow-y-auto pr-1">
+                                <!-- Render món bằng JS -->
+                            </div>
+                        </div>
+
+                        <!-- CỘT PHẢI (4/12): CHI TIẾT HÓA ĐƠN & TÍNH TIỀN BÀN ĐẶT MÓN -->
+                        <div class="xl:col-span-4 bg-white rounded-2xl border border-slate-200/80 shadow-md flex flex-col h-[690px] sticky top-4">
+                            <!-- Header Bàn đang chọn -->
+                            <div class="p-4 bg-seouly-charcoal text-white rounded-t-2xl">
+                                <div class="flex items-center justify-between gap-2">
+                                    <div class="flex items-center gap-2">
+                                        <span id="bill-table-name" class="px-2.5 py-1 rounded-lg bg-seouly-red text-white text-xs font-black tracking-wide">BÀN 01</span>
+                                        <span id="bill-table-zone" class="text-xs font-semibold text-slate-300">Tầng 1 • 4 ghế</span>
+                                    </div>
+                                    <select id="bill-table-status" onchange="updateActiveTableStatus(this.value)" class="bg-white/10 text-white text-xs font-bold rounded-lg px-2.5 py-1 border border-white/20 outline-none cursor-pointer">
+                                        <option value="empty" class="text-slate-900">🟢 Bàn trống</option>
+                                        <option value="occupied" class="text-slate-900">🔴 Đang phục vụ</option>
+                                        <option value="paying" class="text-slate-900">🟡 Chờ thanh toán</option>
+                                        <option value="reserved" class="text-slate-900">🟣 Đặt trước</option>
+                                    </select>
+                                </div>
+                                <div class="flex items-center justify-between mt-2 text-[11px] text-orange-300">
+                                    <span id="bill-table-meta">Giờ vào: 18:15 • 4 khách</span>
+                                    <button onclick="editGuestCount()" class="underline hover:text-white">Sửa số khách</button>
+                                </div>
+                            </div>
+
+                            <!-- Danh sách món đã order -->
+                            <div id="bill-items-container" class="flex-1 p-3.5 overflow-y-auto space-y-2.5 bg-slate-50/70">
+                                <!-- Render danh sách món đã đặt bằng JS -->
+                            </div>
+
+                            <!-- Bảng tính tiền chi tiết & minh bạch -->
+                            <div class="p-4 bg-white border-t border-slate-200 rounded-b-2xl space-y-2.5">
+                                <!-- Tùy chọn Phụ thu VIP / Giảm giá / VAT -->
+                                <div class="grid grid-cols-3 gap-1.5 text-[11px]">
+                                    <label class="flex items-center gap-1.5 p-1.5 rounded-lg bg-slate-50 border border-slate-200 cursor-pointer select-none">
+                                        <input type="checkbox" id="opt-vip-fee" onchange="recalculateBill()" class="accent-seouly-red rounded">
+                                        <span class="font-semibold text-slate-700 truncate">Phí VIP (+30k)</span>
+                                    </label>
+                                    <select id="opt-discount" onchange="recalculateBill()" class="p-1.5 rounded-lg bg-slate-50 border border-slate-200 font-semibold text-slate-700 outline-none">
+                                        <option value="0">Giảm giá: 0%</option>
+                                        <option value="10">Voucher -10%</option>
+                                        <option value="20">VIP Card -20%</option>
+                                        <option value="20000">Giảm 20.000đ</option>
+                                    </select>
+                                    <label class="flex items-center gap-1.5 p-1.5 rounded-lg bg-slate-50 border border-slate-200 cursor-pointer select-none">
+                                        <input type="checkbox" id="opt-vat" onchange="recalculateBill()" class="accent-seouly-red rounded">
+                                        <span class="font-semibold text-slate-700 truncate">VAT (8%)</span>
+                                    </label>
+                                </div>
+
+                                <!-- Chi tiết các dòng tiền -->
+                                <div class="space-y-1 text-xs pt-1">
+                                    <div class="flex justify-between text-slate-500">
+                                        <span>Tiền món ăn (Tạm tính):</span>
+                                        <span id="bill-subtotal" class="font-bold text-slate-800">0đ</span>
+                                    </div>
+                                    <div id="bill-vip-row" class="hidden justify-between text-purple-600">
+                                        <span>Phụ thu phòng VIP / Bàn đặc biệt:</span>
+                                        <span class="font-bold">+30.000đ</span>
+                                    </div>
+                                    <div id="bill-discount-row" class="hidden justify-between text-emerald-600">
+                                        <span>Giảm giá khuyến mãi:</span>
+                                        <span id="bill-discount-val" class="font-bold">-0đ</span>
+                                    </div>
+                                    <div id="bill-vat-row" class="hidden justify-between text-slate-500">
+                                        <span>Thuế GTGT (VAT 8%):</span>
+                                        <span id="bill-vat-val" class="font-bold">+0đ</span>
+                                    </div>
+                                    <div class="flex justify-between items-center text-base font-black text-slate-900 pt-2 border-t border-dashed border-slate-300">
+                                        <span>TỔNG THANH TOÁN:</span>
+                                        <span id="bill-grand-total" class="text-xl text-seouly-red">0đ</span>
+                                    </div>
+                                </div>
+
+                                <!-- 3 Nút hành động -->
+                                <div class="grid grid-cols-12 gap-2 pt-1">
+                                    <button onclick="sendOrderToKitchen()" class="col-span-4 py-2.5 px-2 rounded-xl bg-orange-50 text-seouly-orange border border-orange-200 hover:bg-seouly-orange hover:text-white font-extrabold text-xs flex items-center justify-center gap-1 transition">
+                                        <i data-lucide="chef-hat" class="w-4 h-4"></i>
+                                        <span>Gửi Bếp</span>
+                                    </button>
+                                    <button onclick="openBillModal(true)" class="col-span-3 py-2.5 px-2 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 font-bold text-xs flex items-center justify-center gap-1 transition">
+                                        <i data-lucide="printer" class="w-4 h-4"></i>
+                                        <span>Tạm tính</span>
+                                    </button>
+                                    <button onclick="openBillModal(false)" class="col-span-5 py-2.5 px-2 rounded-xl bg-seouly-red hover:bg-seouly-redDark text-white font-extrabold text-xs shadow-md shadow-red-600/25 flex items-center justify-center gap-1.5 transition">
+                                        <i data-lucide="credit-card" class="w-4 h-4"></i>
+                                        <span>Thanh Toán</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </section>
+
+                <!-- =========================================================
+                     PHÂN HỆ 3: QUẢN LÝ MENU & BẢNG GIÁ
+                     ========================================================= -->
+                <section id="panel-menu" class="tab-panel hidden space-y-5">
+                    <div class="bg-white p-4 lg:p-5 rounded-2xl border border-slate-200/80 shadow-xs flex flex-wrap items-center justify-between gap-4">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button onclick="setManageMenuCategory('all', this)" class="manage-cat-tab px-3.5 py-2 rounded-xl text-xs font-extrabold bg-seouly-charcoal text-white">Tất cả thực đơn</button>
+                            <button onclick="setManageMenuCategory('Mì Cay 7 Cấp Độ', this)" class="manage-cat-tab px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200">🍜 Mì Cay 7 Cấp</button>
+                            <button onclick="setManageMenuCategory('Lẩu Tokbokki & Kim Chi', this)" class="manage-cat-tab px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200">🍲 Lẩu Hàn Quốc</button>
+                            <button onclick="setManageMenuCategory('Món Ăn Kèm', this)" class="manage-cat-tab px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200">🍢 Món Ăn Kèm</button>
+                            <button onclick="setManageMenuCategory('Nước Giải Khát & Trà Sữa', this)" class="manage-cat-tab px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200">🍹 Đồ Uống</button>
+                        </div>
+
+                        <button onclick="openMenuFormModal()" class="px-4 py-2.5 rounded-xl bg-seouly-red hover:bg-seouly-redDark text-white text-xs sm:text-sm font-extrabold shadow-md shadow-red-600/20 flex items-center gap-2 transition">
+                            <i data-lucide="plus" class="w-4 h-4"></i>
+                            <span>Thêm Món Mới</span>
+                        </button>
+                    </div>
+
+                    <div id="manage-menu-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 lg:gap-5">
+                        <!-- Render thẻ quản lý món bằng JS -->
+                    </div>
+                </section>
+
+                <!-- =========================================================
+                     PHÂN HỆ 4: MÀN HÌNH BẾP / BAR (KITCHEN DISPLAY SYSTEM)
+                     ========================================================= -->
+                <section id="panel-kds" class="tab-panel hidden space-y-5">
+                    <div class="bg-seouly-charcoal text-white p-5 rounded-2xl flex flex-wrap items-center justify-between gap-4 shadow-md">
+                        <div class="flex items-center gap-3">
+                            <div class="w-11 h-11 rounded-xl bg-seouly-red flex items-center justify-center">
+                                <i data-lucide="chef-hat" class="w-6 h-6 text-white"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-base sm:text-lg font-black">Màn Hình Điều Phối Bếp & Quầy Nước (KDS)</h3>
+                                <p class="text-xs text-slate-300">Chú ý kiểm tra kỹ <span class="text-orange-400 font-bold">Cấp Độ Cay (0 - 7)</span> và <span class="text-orange-400 font-bold">Topping</span> trước khi xuất món</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <span id="kds-pending-stat" class="px-3 py-1.5 rounded-xl bg-white/10 text-xs font-bold text-amber-300">Chờ nấu: 0</span>
+                            <span id="kds-cooking-stat" class="px-3 py-1.5 rounded-xl bg-seouly-orange/20 border border-seouly-orange/40 text-xs font-bold text-orange-300">Đang nấu: 0</span>
+                        </div>
+                    </div>
+
+                    <div id="kds-full-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 lg:gap-5">
+                        <!-- Render phiếu bếp chi tiết bằng JS -->
+                    </div>
+                </section>
+
+                <!-- =========================================================
+                     PHÂN HỆ 5: LỊCH SỬ HÓA ĐƠN & BÁO CÁO DOANH THU
+                     ========================================================= -->
+                <section id="panel-reports" class="tab-panel hidden space-y-6">
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                        <!-- Biểu đồ phân bổ cấp độ cay khách gọi nhiều nhất -->
+                        <div class="lg:col-span-5 bg-white p-5 lg:p-6 rounded-2xl border border-slate-200/80 shadow-xs">
+                            <div class="flex items-center justify-between mb-4">
+                                <div>
+                                    <h3 class="text-base font-extrabold text-slate-900">Phân Bổ Cấp Độ Cay Khách Chọn</h3>
+                                    <p class="text-xs text-slate-500">Thống kê thực tế từ các tô mì đã phục vụ</p>
+                                </div>
+                                <span class="p-2 rounded-xl bg-red-50 text-seouly-red"><i data-lucide="flame" class="w-5 h-5"></i></span>
+                            </div>
+                            <div id="spicy-distribution-chart" class="space-y-3">
+                                <!-- Render thanh tỷ lệ cấp cay bằng JS -->
+                            </div>
+                        </div>
+
+                        <!-- Thống kê doanh thu theo phương thức thanh toán -->
+                        <div class="lg:col-span-7 bg-white p-5 lg:p-6 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col justify-between">
+                            <div>
+                                <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+                                    <div>
+                                        <h3 class="text-base font-extrabold text-slate-900">Tổng Hợp Doanh Thu Đã Thanh Toán</h3>
+                                        <p class="text-xs text-slate-500">Tự động cập nhật ngay khi thu ngân chốt hóa đơn</p>
+                                    </div>
+                                    <select id="report-method-filter" onchange="renderInvoicesTable()" class="px-3 py-2 rounded-xl bg-slate-100 text-xs font-bold text-slate-700 outline-none">
+                                        <option value="all">Tất cả phương thức</option>
+                                        <option value="Tiền mặt">Tiền mặt</option>
+                                        <option value="Chuyển khoản VietQR">Chuyển khoản VietQR</option>
+                                    </select>
+                                </div>
+
+                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                                    <div class="p-4 rounded-2xl bg-red-50/70 border border-red-200/80">
+                                        <span class="text-xs font-bold text-seouly-red uppercase">Tổng đã thu</span>
+                                        <p id="rep-total-paid" class="text-xl font-black text-slate-900 mt-1">0đ</p>
+                                    </div>
+                                    <div class="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200/80">
+                                        <span class="text-xs font-bold text-emerald-700 uppercase">Tiền mặt tại két</span>
+                                        <p id="rep-cash-paid" class="text-xl font-black text-emerald-700 mt-1">0đ</p>
+                                    </div>
+                                    <div class="p-4 rounded-2xl bg-blue-50/70 border border-blue-200/80">
+                                        <span class="text-xs font-bold text-blue-700 uppercase">Chuyển khoản QR</span>
+                                        <p id="rep-qr-paid" class="text-xl font-black text-blue-700 mt-1">0đ</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                                <span>Nhấn vào biểu tượng con mắt ở từng hóa đơn để xem lại chi tiết bill</span>
+                                <button onclick="showToast('Đã xuất báo cáo doanh thu ra định dạng CSV!', 'success')" class="font-bold text-seouly-red hover:underline flex items-center gap-1">
+                                    <i data-lucide="download" class="w-4 h-4"></i>
+                                    <span>Xuất báo cáo</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Bảng Lịch sử Hóa đơn -->
+                    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+                        <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+                            <h3 class="text-base font-extrabold text-slate-900">Lịch Sử Hóa Đơn Trong Ngày</h3>
+                            <span id="rep-invoice-count" class="px-3 py-1 rounded-full bg-slate-100 text-xs font-bold text-slate-700">0 hóa đơn</span>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wider border-b border-slate-200">
+                                        <th class="py-3.5 px-5 font-extrabold">Mã HĐ</th>
+                                        <th class="py-3.5 px-4 font-extrabold">Bàn / Khu vực</th>
+                                        <th class="py-3.5 px-4 font-extrabold">Giờ TT</th>
+                                        <th class="py-3.5 px-4 font-extrabold">Chi tiết món đã gọi</th>
+                                        <th class="py-3.5 px-4 font-extrabold">Hình thức</th>
+                                        <th class="py-3.5 px-4 font-extrabold text-right">Tổng thanh toán</th>
+                                        <th class="py-3.5 px-5 font-extrabold text-center">Xem</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="invoices-tbody" class="divide-y divide-slate-100 text-sm">
+                                    <!-- Render bằng JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+            </main>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         MODAL 1: CHỌN CẤP ĐỘ CAY (0 - 7), TOPPING & GHI CHÚ BẾP
+         ========================================================= -->
+    <div id="customizer-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl flex flex-col max-h-[92vh]">
+            <div class="px-6 py-4 bg-seouly-charcoal text-white flex items-center justify-between">
+                <div>
+                    <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-seouly-red text-white">Tùy chỉnh món Seouly</span>
+                    <h3 id="cust-dish-name" class="text-lg font-black mt-1">Mì Kim Chi Hải Sản</h3>
+                </div>
+                <button onclick="closeCustomizerModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="p-5 overflow-y-auto space-y-5">
+                <!-- Chọn Cấp độ cay 0 -> 7 (Chỉ hiện cho món Mì Cay & Lẩu) -->
+                <div id="cust-spicy-section">
+                    <div class="flex items-center justify-between mb-2">
+                        <label class="text-xs font-extrabold uppercase text-slate-700">1. Chọn Cấp Độ Cay (0 - 7) *</label>
+                        <span id="cust-spicy-desc" class="text-xs font-bold text-seouly-red">Cấp 1: Cay nhẹ kích thích vị giác</span>
+                    </div>
+                    <div id="cust-spicy-grid" class="grid grid-cols-4 gap-2">
+                        <!-- Render 8 cấp độ cay với màu chuyển dần bằng JS -->
+                    </div>
+                </div>
+
+                <!-- Chọn Topping thêm -->
+                <div>
+                    <label class="block text-xs font-extrabold uppercase text-slate-700 mb-2">2. Thêm Topping (Tùy chọn)</label>
+                    <div id="cust-toppings-grid" class="grid grid-cols-2 gap-2">
+                        <!-- Render danh sách topping bằng JS -->
+                    </div>
+                </div>
+
+                <!-- Ghi chú nhanh cho bếp -->
+                <div>
+                    <label class="block text-xs font-extrabold uppercase text-slate-700 mb-2">3. Ghi chú nhanh cho Bếp</label>
+                    <div class="flex flex-wrap gap-1.5 mb-2">
+                        <button type="button" onclick="addQuickNote('Không hành')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700">+ Không hành</button>
+                        <button type="button" onclick="addQuickNote('Không rau cải')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700">+ Không rau cải</button>
+                        <button type="button" onclick="addQuickNote('Ít chua')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700">+ Ít chua</button>
+                        <button type="button" onclick="addQuickNote('Nước dùng riêng')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700">+ Nước dùng riêng</button>
+                        <button type="button" onclick="addQuickNote('Tách cay')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700">+ Tách cay</button>
+                    </div>
+                    <input type="text" id="cust-note-input" placeholder="Nhập yêu cầu riêng khác của khách..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm outline-none focus:border-seouly-red">
+                </div>
+            </div>
+
+            <div class="p-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-3">
+                <div>
+                    <span class="text-[11px] text-slate-500 block">Đơn giá sau tùy chỉnh:</span>
+                    <span id="cust-total-unit-price" class="text-lg font-black text-seouly-red">55.000đ</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="closeCustomizerModal()" class="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-200">Hủy</button>
+                    <button onclick="confirmCustomDish()" class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-seouly-red hover:bg-seouly-redDark text-white shadow-md shadow-red-600/20 flex items-center gap-1.5">
+                        <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                        <span>Thêm Vào Bàn</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         MODAL 2: THANH TOÁN & IN HÓA ĐƠN (VIETQR + TIỀN THỪA)
+         ========================================================= -->
+    <div id="bill-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-2xl max-w-2xl w-full overflow-hidden shadow-2xl flex flex-col max-h-[92vh]">
+            <div class="px-6 py-4 bg-seouly-charcoal text-white flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="receipt" class="w-5 h-5 text-seouly-orange"></i>
+                    <h3 id="bill-modal-title" class="font-extrabold text-base">Thanh Toán & Xuất Hóa Đơn</h3>
+                </div>
+                <button onclick="closeBillModal()" class="text-slate-400 hover:text-white">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="p-5 overflow-y-auto grid grid-cols-1 md:grid-cols-12 gap-5">
+                <!-- Cột trái: Phiếu in nhiệt -->
+                <div class="md:col-span-6">
+                    <div id="printable-bill" class="bg-slate-50 border border-slate-200 rounded-xl p-4 font-mono text-xs text-slate-800 space-y-2.5">
+                        <div class="text-center border-b border-dashed border-slate-300 pb-2.5">
+                            <h4 class="font-black text-base text-slate-900">MÌ CAY SEOULY</h4>
+                            <p class="text-[11px] text-slate-500">128 Nguyễn Văn Linh, Q. Hải Châu, Đà Nẵng</p>
+                            <p class="text-[11px] text-slate-500">Hotline: 0905.888.999</p>
+                            <p id="print-bill-type" class="mt-1.5 font-extrabold text-xs uppercase tracking-wider text-seouly-red">HÓA ĐƠN THANH TOÁN</p>
+                        </div>
+
+                        <div class="flex justify-between text-[11px]">
+                            <span>Số HĐ: <b id="print-inv-id">#HD-2026</b></span>
+                            <span>Bàn: <b id="print-table-name">Bàn 01</b></span>
+                        </div>
+                        <div class="flex justify-between text-[11px]">
+                            <span>Thu ngân: Thảo Nhi</span>
+                            <span id="print-time">19:30</span>
+                        </div>
+
+                        <div id="print-items-list" class="border-t border-b border-dashed border-slate-300 py-2 space-y-1.5 max-h-48 overflow-y-auto">
+                            <!-- Danh sách món -->
+                        </div>
+
+                        <div id="print-summary-lines" class="space-y-1 text-[11px]">
+                            <!-- Chi tiết tạm tính, VIP, giảm giá, VAT -->
+                        </div>
+
+                        <div class="flex justify-between text-sm font-black text-slate-900 pt-1.5 border-t border-dashed border-slate-300">
+                            <span>TỔNG CỘNG:</span>
+                            <span id="print-grand-total" class="text-seouly-red">0đ</span>
+                        </div>
+
+                        <div class="text-center text-[10px] text-slate-500 pt-2 border-t border-dashed border-slate-300">
+                            Cảm ơn Quý khách đã thưởng thức tại Seouly!
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Cột phải: Phương thức thanh toán (Tiền mặt / VietQR động) -->
+                <div id="payment-controls-col" class="md:col-span-6 flex flex-col justify-between space-y-4">
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-extrabold uppercase text-slate-700 mb-2">Chọn hình thức thanh toán:</label>
+                            <div class="grid grid-cols-2 gap-2.5">
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="pay_method" value="Tiền mặt" checked onchange="togglePaymentMethodUI()" class="peer sr-only">
+                                    <div class="p-3 rounded-xl border-2 border-slate-200 peer-checked:border-seouly-red peer-checked:bg-red-50/50 flex items-center gap-2 transition">
+                                        <i data-lucide="banknote" class="w-5 h-5 text-emerald-600"></i>
+                                        <span class="text-xs font-extrabold text-slate-800">Tiền mặt</span>
+                                    </div>
+                                </label>
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="pay_method" value="Chuyển khoản VietQR" onchange="togglePaymentMethodUI()" class="peer sr-only">
+                                    <div class="p-3 rounded-xl border-2 border-slate-200 peer-checked:border-seouly-red peer-checked:bg-red-50/50 flex items-center gap-2 transition">
+                                        <i data-lucide="qr-code" class="w-5 h-5 text-blue-600"></i>
+                                        <span class="text-xs font-extrabold text-slate-800">VietQR Ngân Hàng</span>
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Giao diện Tiền mặt: Tính tiền thừa trả khách -->
+                        <div id="cash-payment-box" class="p-4 rounded-xl bg-emerald-50/60 border border-emerald-200 space-y-3">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">Tiền khách đưa (VNĐ):</label>
+                                <input type="number" id="cash-given-input" oninput="calculateChange()" placeholder="Nhập số tiền khách đưa..." class="w-full px-3.5 py-2 rounded-xl bg-white border border-emerald-300 font-extrabold text-sm text-slate-900 outline-none">
+                            </div>
+                            <div class="flex flex-wrap gap-1.5" id="quick-cash-buttons">
+                                <!-- Các nút mệnh giá gợi ý render bằng JS -->
+                            </div>
+                            <div class="flex justify-between items-center pt-2 border-t border-emerald-200">
+                                <span class="text-xs font-bold text-slate-600">Tiền thừa trả khách:</span>
+                                <span id="cash-change-output" class="text-base font-black text-emerald-700">0đ</span>
+                            </div>
+                        </div>
+
+                        <!-- Giao diện Chuyển khoản VietQR động -->
+                        <div id="qr-payment-box" class="hidden p-4 rounded-xl bg-blue-50/60 border border-blue-200 text-center space-y-2">
+                            <p class="text-xs font-extrabold text-blue-900">Quét mã VietQR để thanh toán chính xác</p>
+                            <div class="w-36 h-36 mx-auto bg-white p-2 rounded-xl border border-blue-200 shadow-xs flex items-center justify-center">
+                                <!-- SVG QR Code minh họa sắc nét -->
+                                <svg viewBox="0 0 100 100" class="w-full h-full text-slate-900">
+                                    <rect x="5" y="5" width="25" height="25" fill="none" stroke="currentColor" stroke-width="5"/>
+                                    <rect x="12" y="12" width="11" height="11" fill="currentColor"/>
+                                    <rect x="70" y="5" width="25" height="25" fill="none" stroke="currentColor" stroke-width="5"/>
+                                    <rect x="77" y="12" width="11" height="11" fill="currentColor"/>
+                                    <rect x="5" y="70" width="25" height="25" fill="none" stroke="currentColor" stroke-width="5"/>
+                                    <rect x="12" y="77" width="11" height="11" fill="currentColor"/>
+                                    <path d="M40 10h10v10H40zm15 15h10v10H55zM40 40h20v20H40zm-30 5h15v10H10zm65 0h20v10H75zM40 70h10v25H40zm20 10h15v15H60zm20-10h15v15H80z" fill="currentColor"/>
+                                </svg>
+                            </div>
+                            <p class="text-[11px] font-bold text-slate-700">MB Bank • STK: <span class="text-blue-700">8888999968</span> • MÌ CAY SEOULY</p>
+                            <p class="text-xs font-black text-seouly-red">Số tiền: <span id="qr-amount-text">0đ</span></p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-end gap-2 pt-2">
+                        <button onclick="window.print()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs flex items-center gap-1.5">
+                            <i data-lucide="printer" class="w-4 h-4"></i>
+                            <span>In Hóa Đơn</span>
+                        </button>
+                        <button id="confirm-pay-btn" onclick="finalizeCheckout()" class="flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs sm:text-sm shadow-md flex items-center justify-center gap-1.5">
+                            <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                            <span>Hoàn Tất Thanh Toán</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         MODAL 3: CHUYỂN BÀN / GỘP BÀN
+         ========================================================= -->
+    <div id="transfer-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                <h3 class="text-base font-extrabold text-slate-900">Chuyển Bàn / Gộp Bàn</h3>
+                <button onclick="closeTransferModal()" class="p-1 text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div>
+                <p class="text-xs text-slate-500">Bàn hiện tại: <b id="transfer-from-name" class="text-seouly-red">Bàn 01</b></p>
+                <label class="block text-xs font-bold text-slate-700 mt-3 mb-1.5">Chọn bàn đích muốn chuyển hoặc gộp món sang:</label>
+                <select id="transfer-target-select" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold outline-none focus:border-seouly-red">
+                    <!-- Render danh sách bàn bằng JS -->
+                </select>
+                <p class="text-[11px] text-slate-400 mt-2">* Nếu bàn đích đang trống sẽ thực hiện Chuyển bàn. Nếu bàn đích đang có khách sẽ thực hiện Gộp món.</p>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button onclick="closeTransferModal()" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100">Hủy</button>
+                <button onclick="executeTransferOrMerge()" class="px-5 py-2 rounded-xl text-xs font-extrabold bg-seouly-red text-white hover:bg-seouly-redDark">Xác nhận thực hiện</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         MODAL 4: THÊM / CHỈNH SỬA MÓN TRONG MENU
+         ========================================================= -->
+    <div id="menu-form-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                <h3 id="menu-form-title" class="text-base font-extrabold text-slate-900">Thêm Món Mới</h3>
+                <button onclick="closeMenuFormModal()" class="p-1 text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form onsubmit="saveMenuDish(event)" class="mt-4 space-y-4">
+                <input type="hidden" id="edit-dish-id">
+                <div class="grid grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Mã món</label>
+                        <input type="text" id="edit-dish-code" required placeholder="MC08" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold uppercase outline-none focus:border-seouly-red">
+                    </div>
+                    <div class="col-span-2">
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Tên món ăn *</label>
+                        <input type="text" id="edit-dish-name" required placeholder="Mì Cay Bạch Tuộc" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm outline-none focus:border-seouly-red">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Danh mục *</label>
+                        <select id="edit-dish-cat" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm outline-none focus:border-seouly-red">
+                            <option value="Mì Cay 7 Cấp Độ">Mì Cay 7 Cấp Độ</option>
+                            <option value="Lẩu Tokbokki & Kim Chi">Lẩu Tokbokki & Kim Chi</option>
+                            <option value="Món Ăn Kèm">Món Ăn Kèm</option>
+                            <option value="Nước Giải Khát & Trà Sữa">Nước Giải Khát & Trà Sữa</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Giá bán (VNĐ) *</label>
+                        <input type="number" id="edit-dish-price" required min="5000" step="1000" placeholder="59000" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold outline-none focus:border-seouly-red">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Mô tả ngắn / Thành phần</label>
+                    <input type="text" id="edit-dish-desc" placeholder="Bạch tuộc baby giòn sần sật, nấm kim châm..." class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm outline-none focus:border-seouly-red">
+                </div>
+                <div class="flex items-center gap-4">
+                    <label class="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
+                        <input type="checkbox" id="edit-dish-spicy" checked class="accent-seouly-red rounded">
+                        <span>Cho phép chọn Cấp độ cay (0-7)</span>
+                    </label>
+                    <label class="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
+                        <input type="checkbox" id="edit-dish-avail" checked class="accent-emerald-600 rounded">
+                        <span>Đang còn món</span>
+                    </label>
+                </div>
+                <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+                    <button type="button" onclick="closeMenuFormModal()" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100">Hủy</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl text-xs font-extrabold bg-seouly-red text-white hover:bg-seouly-redDark">Lưu Thực Đơn</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         JAVASCRIPT LOGIC ĐỒNG BỘ TOÀN HỆ THỐNG
+         ========================================================= -->
+    <script>
+        // 1. DANH SÁCH THỰC ĐƠN MÌ CAY SEOULY ĐẦY ĐỦ
+        let menuCatalog = [
+            { id: 1, code: 'MC01', name: 'Mì Cay Hải Sản', category: 'Mì Cay 7 Cấp Độ', price: 55000, desc: 'Tôm sú, mực khoanh, cá viên, nấm kim châm, cải thảo', hasSpicy: true, available: true, icon: 'noodle-seafood' },
+            { id: 2, code: 'MC02', name: 'Mì Cay Bò Mỹ', category: 'Mì Cay 7 Cấp Độ', price: 55000, desc: 'Ba chỉ bò Mỹ nhập khẩu, xúc xích Đức, kim chi cải thảo', hasSpicy: true, available: true, icon: 'noodle-beef' },
+            { id: 3, code: 'MC03', name: 'Mì Cay Thập Cẩm Đặc Biệt', category: 'Mì Cay 7 Cấp Độ', price: 65000, desc: 'Full topping bò Mỹ, tôm, mực, xúc xích, trứng ngâm tương', hasSpicy: true, available: true, icon: 'noodle-special' },
+            { id: 4, code: 'MC04', name: 'Mì Cay Xúc Xích Cá Viên', category: 'Mì Cay 7 Cấp Độ', price: 45000, desc: 'Xúc xích phô mai, cá viên chiên, thanh cua, nấm kim châm', hasSpicy: true, available: true, icon: 'noodle-sausage' },
+            { id: 5, code: 'MC05', name: 'Mì Cay Đùi Gà Góc Tư', category: 'Mì Cay 7 Cấp Độ', price: 59000, desc: 'Đùi gà chiên giòn rụm phủ sốt Hàn Quốc, nước dùng kim chi', hasSpicy: true, available: true, icon: 'noodle-chicken' },
+            { id: 6, code: 'LA01', name: 'Lẩu Tokbokki Phô Mai (2-3N)', category: 'Lẩu Tokbokki & Kim Chi', price: 169000, desc: 'Bánh gạo nhân phô mai, chả cá Hàn Quốc, mì Koreno, phô mai sợi', hasSpicy: true, available: true, icon: 'hotpot' },
+            { id: 7, code: 'LA02', name: 'Lẩu Kim Chi Hải Sản Bò Mỹ', category: 'Lẩu Tokbokki & Kim Chi', price: 199000, desc: 'Nồi lẩu chua cay đậm đà chuẩn Seoul kèm 2 vắt mì & rau nấm', hasSpicy: true, available: true, icon: 'hotpot' },
+            { id: 8, code: 'AK01', name: 'Kimbap Chiên Xù Giòn Rụm', category: 'Món Ăn Kèm', price: 39000, desc: 'Cơm cuộn rong biển chiên xù chấm sốt mayonnaise & tương ớt', hasSpicy: false, available: true, icon: 'side' },
+            { id: 9, code: 'AK02', name: 'Takoyaki Bạch Tuộc (6 Viên)', category: 'Món Ăn Kèm', price: 35000, desc: 'Bánh bạch tuộc Nhật Bản phủ cá bào & sốt Teriyaki', hasSpicy: false, available: true, icon: 'side' },
+            { id: 10, code: 'AK03', name: 'Gà Rán Sốt Cay Hàn Quốc', category: 'Món Ăn Kèm', price: 49000, desc: 'Cánh & đùi gà tẩm sốt Gochujang cay ngọt rắc mè rang', hasSpicy: false, available: true, icon: 'side' },
+            { id: 11, code: 'AK04', name: 'Phô Mai Viên Kéo Sợi (5V)', category: 'Món Ăn Kèm', price: 32000, desc: 'Phô mai Mozzarella chiên giòn tan béo ngậy', hasSpicy: false, available: false, icon: 'side' },
+            { id: 12, code: 'NU01', name: 'Trà Đào Cam Sả', category: 'Nước Giải Khát & Trà Sữa', price: 25000, desc: 'Trà đào thanh mát giải nhiệt cực đã khi ăn mì cay', hasSpicy: false, available: true, icon: 'drink' },
+            { id: 13, code: 'NU02', name: 'Soda Việt Quất Bạc Hà', category: 'Nước Giải Khát & Trà Sữa', price: 28000, desc: 'Soda tươi mát lạnh sảng khoái tức thì', hasSpicy: false, available: true, icon: 'drink' },
+            { id: 14, code: 'NU03', name: 'Nước Gạo Rang Hàn Quốc', category: 'Nước Giải Khát & Trà Sữa', price: 25000, desc: 'Sữa gạo rang truyền thống dịu nhẹ, giảm cay hiệu quả', hasSpicy: false, available: true, icon: 'drink' },
+            { id: 15, code: 'NU04', name: 'Trà Sữa Thái Xanh Thạch', category: 'Nước Giải Khát & Trà Sữa', price: 25000, desc: 'Trà Thái thơm béo kèm thạch nhà làm', hasSpicy: false, available: true, icon: 'drink' }
+        ];
+
+        // Danh sách Topping thêm
+        const toppingOptions = [
+            { id: 'tp1', name: 'Bò Mỹ', price: 15000 },
+            { id: 'tp2', name: 'Tôm sú', price: 15000 },
+            { id: 'tp3', name: 'Xúc xích phô mai', price: 10000 },
+            { id: 'tp4', name: 'Trứng ngâm tương', price: 8000 },
+            { id: 'tp5', name: 'Mì Koreno thêm', price: 10000 },
+            { id: 'tp6', name: 'Phô mai Mozzarella', price: 12000 }
+        ];
+
+        // Thông tin 8 cấp độ cay (0 -> 7)
+        const spicyLevelsMeta = [
+            { level: 0, title: 'Cấp 0', desc: 'Không cay - Nước dùng ngọt thanh', badgeClass: 'bg-emerald-100 text-emerald-800 border-emerald-300', btnActive: 'bg-emerald-600 text-white border-emerald-600' },
+            { level: 1, title: 'Cấp 1', desc: 'Cay nhẹ kích thích vị giác', badgeClass: 'bg-lime-100 text-lime-800 border-lime-300', btnActive: 'bg-lime-600 text-white border-lime-600' },
+            { level: 2, title: 'Cấp 2', desc: 'Cay vừa chuẩn vị Hàn Quốc', badgeClass: 'bg-yellow-100 text-yellow-800 border-yellow-300', btnActive: 'bg-yellow-500 text-slate-900 border-yellow-500' },
+            { level: 3, title: 'Cấp 3', desc: 'Cay nồng ấm nóng', badgeClass: 'bg-amber-100 text-amber-800 border-amber-300', btnActive: 'bg-amber-500 text-white border-amber-500' },
+            { level: 4, title: 'Cấp 4', desc: 'Cay xé lưỡi - Khuyến cáo', badgeClass: 'bg-orange-100 text-orange-800 border-orange-300', btnActive: 'bg-orange-600 text-white border-orange-600' },
+            { level: 5, title: 'Cấp 5', desc: 'Siêu cay bùng nổ', badgeClass: 'bg-red-100 text-red-700 border-red-300', btnActive: 'bg-red-600 text-white border-red-600' },
+            { level: 6, title: 'Cấp 6', desc: 'Cực đại - Dành cho tín đồ ớt', badgeClass: 'bg-rose-100 text-rose-800 border-rose-400', btnActive: 'bg-rose-700 text-white border-rose-700' },
+            { level: 7, title: 'Cấp 7', desc: 'Siêu cay thách thức cực hạn!', badgeClass: 'bg-purple-950 text-amber-300 border-purple-700', btnActive: 'bg-purple-950 text-amber-300 border-purple-800' }
+        ];
+
+        // 2. KHỞI TẠO 20 BÀN (Tầng 1: 01-08, Tầng 2: 09-16, VIP & Mang về: 17-20)
+        let tablesData = Array.from({ length: 20 }, (_, i) => {
+            const num = i + 1;
+            let zone = 'Tầng 1';
+            let seats = num % 2 === 0 ? 4 : 2;
+            let name = `Bàn ${num < 10 ? '0' + num : num}`;
+
+            if (num >= 9 && num <= 16) {
+                zone = 'Tầng 2';
+                seats = 4;
+            } else if (num >= 17 && num <= 18) {
+                zone = 'VIP & Mang về';
+                name = `Phòng VIP 0${num - 16}`;
+                seats = 6;
+            } else if (num >= 19) {
+                zone = 'VIP & Mang về';
+                name = `Mang Về 0${num - 18}`;
+                seats = 0;
+            }
+
+            return {
+                id: num,
+                name,
+                zone,
+                seats,
+                status: 'empty', // empty, occupied, paying, reserved
+                guests: 0,
+                checkInTime: null,
+                vipFee: false,
+                discountVal: 0,
+                vatEnabled: false,
+                items: []
+            };
+        });
+
+        // Thiết lập sẵn 6 bàn đang có khách, 1 bàn chờ thanh toán, 1 bàn đặt trước (còn 12 bàn trống)
+        tablesData[0].status = 'occupied'; tablesData[0].guests = 4; tablesData[0].checkInTime = '18:10';
+        tablesData[0].items = [
+            { uid: 'i1', dishId: 1, name: 'Mì Cay Hải Sản', basePrice: 55000, spicy: 2, toppings: [{ id: 'tp1', name: 'Bò Mỹ', price: 15000 }], note: 'Không hành', qty: 2 },
+            { uid: 'i2', dishId: 8, name: 'Kimbap Chiên Xù Giòn Rụm', basePrice: 39000, spicy: null, toppings: [], note: '', qty: 1 },
+            { uid: 'i3', dishId: 12, name: 'Trà Đào Cam Sả', basePrice: 25000, spicy: null, toppings: [], note: 'Ít đá', qty: 2 }
+        ];
+
+        tablesData[2].status = 'occupied'; tablesData[2].guests = 2; tablesData[2].checkInTime = '18:25';
+        tablesData[2].items = [
+            { uid: 'i4', dishId: 2, name: 'Mì Cay Bò Mỹ', basePrice: 55000, spicy: 1, toppings: [{ id: 'tp4', name: 'Trứng ngâm tương', price: 8000 }], note: '', qty: 2 },
+            { uid: 'i5', dishId: 14, name: 'Nước Gạo Rang Hàn Quốc', basePrice: 25000, spicy: null, toppings: [], note: '', qty: 2 }
+        ];
+
+        tablesData[4].status = 'occupied'; tablesData[4].guests = 3; tablesData[4].checkInTime = '18:32';
+        tablesData[4].items = [
+            { uid: 'i6', dishId: 3, name: 'Mì Cay Thập Cẩm Đặc Biệt', basePrice: 65000, spicy: 7, toppings: [{ id: 'tp6', name: 'Phô mai Mozzarella', price: 12000 }], note: 'Thử thách cấp 7!', qty: 1 },
+            { uid: 'i7', dishId: 5, name: 'Mì Cay Đùi Gà Góc Tư', basePrice: 59000, spicy: 0, toppings: [], note: 'Nước dùng ngọt thanh', qty: 2 }
+        ];
+
+        tablesData[6].status = 'paying'; tablesData[6].guests = 4; tablesData[6].checkInTime = '17:45';
+        tablesData[6].items = [
+            { uid: 'i8', dishId: 6, name: 'Lẩu Tokbokki Phô Mai (2-3N)', basePrice: 169000, spicy: 2, toppings: [{ id: 'tp3', name: 'Xúc xích phô mai', price: 10000 }], note: '', qty: 1 },
+            { uid: 'i9', dishId: 10, name: 'Gà Rán Sốt Cay Hàn Quốc', basePrice: 49000, spicy: null, toppings: [], note: '', qty: 1 },
+            { uid: 'i10', dishId: 12, name: 'Trà Đào Cam Sả', basePrice: 25000, spicy: null, toppings: [], note: '', qty: 4 }
+        ];
+
+        tablesData[9].status = 'occupied'; tablesData[9].guests = 2; tablesData[9].checkInTime = '18:40';
+        tablesData[9].items = [
+            { uid: 'i11', dishId: 1, name: 'Mì Cay Hải Sản', basePrice: 55000, spicy: 3, toppings: [], note: 'Ít chua', qty: 2 }
+        ];
+
+        tablesData[16].status = 'occupied'; tablesData[16].guests = 6; tablesData[16].checkInTime = '18:05'; tablesData[16].vipFee = true;
+        tablesData[16].items = [
+            { uid: 'i12', dishId: 7, name: 'Lẩu Kim Chi Hải Sản Bò Mỹ', basePrice: 199000, spicy: 2, toppings: [{ id: 'tp1', name: 'Bò Mỹ', price: 15000 }, { id: 'tp5', name: 'Mì Koreno thêm', price: 10000 }], note: '', qty: 2 },
+            { uid: 'i13', dishId: 9, name: 'Takoyaki Bạch Tuộc (6 Viên)', basePrice: 35000, spicy: null, toppings: [], note: '', qty: 2 }
+        ];
+
+        tablesData[11].status = 'reserved'; tablesData[11].guests = 4; tablesData[11].checkInTime = 'Đặt 19:30';
+
+        // 3. DANH SÁCH ĐƠN TẠI BẾP (KDS)
+        let kdsQueue = [
+            { id: 'KDS-01', tableName: 'Bàn 05', dishName: 'Mì Cay Thập Cẩm Đặc Biệt', qty: 1, spicy: 7, toppings: ['Phô mai Mozzarella'], note: 'Thử thách cấp 7!', status: 'cooking', waitMins: 4 },
+            { id: 'KDS-02', tableName: 'Bàn 01', dishName: 'Mì Cay Hải Sản', qty: 2, spicy: 2, toppings: ['Bò Mỹ'], note: 'Không hành', status: 'cooking', waitMins: 7 },
+            { id: 'KDS-03', tableName: 'Bàn 10', dishName: 'Mì Cay Hải Sản', qty: 2, spicy: 3, toppings: [], note: 'Ít chua', status: 'pending', waitMins: 2 },
+            { id: 'KDS-04', tableName: 'Phòng VIP 01', dishName: 'Lẩu Kim Chi Hải Sản Bò Mỹ', qty: 2, spicy: 2, toppings: ['Bò Mỹ', 'Mì Koreno thêm'], note: '', status: 'pending', waitMins: 5 },
+            { id: 'KDS-05', tableName: 'Bàn 05', dishName: 'Mì Cay Đùi Gà Góc Tư', qty: 2, spicy: 0, toppings: [], note: 'Nước dùng ngọt thanh', status: 'pending', waitMins: 1 }
+        ];
+
+        // 4. LỊCH SỬ HÓA ĐƠN ĐÃ THANH TOÁN
+        let paidInvoices = [
+            {
+                id: 'HD-8824',
+                tableName: 'Bàn 02',
+                zone: 'Tầng 1',
+                time: '17:55',
+                method: 'Chuyển khoản VietQR',
+                subtotal: 160000,
+                vipFee: 0,
+                discount: 0,
+                vat: 0,
+                total: 160000,
+                items: [
+                    { name: 'Mì Cay Bò Mỹ', qty: 2, spicy: 1, toppings: [], unitTotal: 55000 },
+                    { name: 'Trà Đào Cam Sả', qty: 2, spicy: null, toppings: [], unitTotal: 25000 }
+                ]
+            },
+            {
+                id: 'HD-8823',
+                tableName: 'Bàn 08',
+                zone: 'Tầng 1',
+                time: '17:30',
+                method: 'Tiền mặt',
+                subtotal: 248000,
+                vipFee: 0,
+                discount: 24800,
+                vat: 0,
+                total: 223200,
+                items: [
+                    { name: 'Lẩu Tokbokki Phô Mai (2-3N)', qty: 1, spicy: 2, toppings: [{ name: 'Xúc xích phô mai', price: 10000 }], unitTotal: 179000 },
+                    { name: 'Kimbap Chiên Xù Giòn Rụm', qty: 1, spicy: null, toppings: [], unitTotal: 39000 },
+                    { name: 'Nước Gạo Rang Hàn Quốc', qty: 1, spicy: null, toppings: [], unitTotal: 25000 }
+                ]
+            },
+            {
+                id: 'HD-8822',
+                tableName: 'Mang Về 01',
+                zone: 'VIP & Mang về',
+                time: '16:45',
+                method: 'Chuyển khoản VietQR',
+                subtotal: 135000,
+                vipFee: 0,
+                discount: 0,
+                vat: 0,
+                total: 135000,
+                items: [
+                    { name: 'Mì Cay Hải Sản', qty: 2, spicy: 4, toppings: [], unitTotal: 55000 },
+                    { name: 'Trà Sữa Thái Xanh Thạch', qty: 1, spicy: null, toppings: [], unitTotal: 25000 }
+                ]
+            }
+        ];
+
+        // State hiện tại
+        let activeTableId = 1;
+        let posZoneFilter = 'all';
+        let posStatusFilter = 'all';
+        let posMenuCategory = 'all';
+        let manageMenuCategory = 'all';
+
+        // Customizer Modal State
+        let customizingDish = null;
+        let selectedSpicy = 1;
+        let selectedToppings = [];
+        let isPreviewBillOnly = false;
+
+        // 5. HÀM TIỆN ÍCH
+        function formatMoney(num) {
+            return Math.round(num).toLocaleString('vi-VN') + 'đ';
+        }
+
+        function getDishIconSVG(type) {
+            // Hình minh hoạ vẽ bằng SVG: không cần tải ảnh ngoài
+            const egg = (x,y)=>`<ellipse cx="${x}" cy="${y}" rx="13" ry="10" fill="#FFF8E7"/><circle cx="${x}" cy="${y}" r="5.5" fill="#FFB000"/>`;
+            const shrimp = (x,y)=>`<path d="M${x} ${y}c2-14 24-13 22 2-3-7-12-8-14 1z" fill="#FF8A65" stroke="#E64A19" stroke-width="1.5"/>`;
+            const beef = (x,y)=>`<rect x="${x}" y="${y}" width="24" height="13" rx="6" fill="#8D3B2B"/><path d="M${x+5} ${y+4}q7 5 14 1" stroke="#D7A08C" stroke-width="2" fill="none"/>`;
+            const saus = (x,y)=>`<rect x="${x}" y="${y}" width="11" height="25" rx="5.5" fill="#E53935" transform="rotate(35 ${x} ${y})"/>`;
+            const tops = {
+                'noodle-seafood': shrimp(30,55)+shrimp(66,52)+egg(62,64),
+                'noodle-beef': beef(28,52)+beef(46,58)+egg(80,56),
+                'noodle-special': shrimp(26,54)+beef(66,57)+egg(56,54)+saus(52,56),
+                'noodle-sausage': saus(44,44)+saus(64,46)+egg(80,60),
+                'noodle-chicken': `<path d="M34 62c4-20 34-18 36-2 2 14-30 16-36 2z" fill="#C9792B"/><path d="M66 56l16-10" stroke="#FFF3E0" stroke-width="6" stroke-linecap="round"/>`+egg(82,62),
+                'hotpot': shrimp(28,52)+beef(62,55)+egg(52,62)+saus(52,40),
+            };
+            let body;
+            if (type === 'drink') {
+                body = `<path d="M38 28h44l-7 70H45z" fill="#FFCC80"/><path d="M41 46h38l-5 50H46z" fill="#FB8C00"/><path d="M62 46L76 10" stroke="#C62828" stroke-width="6" stroke-linecap="round"/><rect x="48" y="54" width="13" height="13" rx="3" fill="#fff" opacity=".7"/><rect x="60" y="72" width="13" height="13" rx="3" fill="#fff" opacity=".6"/>`;
+            } else if (type === 'side') {
+                body = `<ellipse cx="60" cy="78" rx="48" ry="18" fill="#fff" stroke="#E7C9A9" stroke-width="3"/>` + [[40,68],[60,60],[80,68],[52,77],[70,78]].map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="13" fill="#E99A2C" stroke="#B5651D" stroke-width="2"/><circle cx="${p[0]-3}" cy="${p[1]-4}" r="3" fill="#FFD27A"/>`).join('');
+            } else {
+                const bowl = type === 'hotpot' ? '#2B1B17' : '#B71C1C';
+                body = `<path d="M44 30c-8-9 8-12 0-22M62 28c-8-9 8-12 0-22M80 30c-8-9 8-12 0-22" stroke="#E8B48F" stroke-width="3" fill="none" stroke-linecap="round"/>
+                <path d="M12 62c0 28 20 46 48 46s48-18 48-46z" fill="${bowl}"/><path d="M22 80q38 14 76 0" stroke="#FFCA57" stroke-width="4" fill="none" stroke-dasharray="8 6"/>
+                <ellipse cx="60" cy="62" rx="48" ry="17" fill="#E8451C" stroke="#FFE0B2" stroke-width="4"/>
+                <path d="M24 62q9-10 18 0t18 0t18 0t18 0M30 70q9-8 18 0t18 0t18 0" stroke="#FFD54F" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+                ${tops[type] || tops['noodle-seafood']}
+                <path d="M34 66q8-9 14 1M76 70q7-7 13-3" stroke="#43A047" stroke-width="4" fill="none" stroke-linecap="round"/>
+                <path d="M90 28L58 60M100 34L68 64" stroke="#8D5A34" stroke-width="3.5" stroke-linecap="round"/>`;
+            }
+            return `<svg viewBox="0 0 120 112" class="dish-art" aria-hidden="true">${body}</svg>`;
+        }
+
+        function renderSpicyBadge(level) {
+            if (level === null || level === undefined) return '';
+            const meta = spicyLevelsMeta[level] || spicyLevelsMeta[1];
+            return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-extrabold border ${meta.badgeClass}">🔥 ${meta.title}</span>`;
+        }
+
+        function calculateTableFinancials(table) {
+            const subtotal = table.items.reduce((sum, item) => {
+                const topSum = item.toppings.reduce((tSum, tp) => tSum + tp.price, 0);
+                return sum + (item.basePrice + topSum) * item.qty;
+            }, 0);
+
+            const vipFee = table.vipFee ? 30000 : 0;
+            let discount = 0;
+            if (table.discountVal > 0 && table.discountVal <= 100) {
+                discount = Math.round((subtotal + vipFee) * (table.discountVal / 100));
+            } else if (table.discountVal > 100) {
+                discount = Math.min(table.discountVal, subtotal + vipFee);
+            }
+
+            const afterDiscount = Math.max(0, subtotal + vipFee - discount);
+            const vat = table.vatEnabled ? Math.round(afterDiscount * 0.08) : 0;
+            const grandTotal = afterDiscount + vat;
+
+            return { subtotal, vipFee, discount, vat, grandTotal };
+        }
+
+        function showToast(msg, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const el = document.createElement('div');
+            const palette = {
+                success: 'bg-emerald-600 text-white',
+                error: 'bg-seouly-red text-white',
+                warning: 'bg-seouly-orange text-white',
+                info: 'bg-seouly-charcoal text-white'
+            };
+            el.className = `${palette[type] || palette.info} px-4 py-3 rounded-xl shadow-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition-all duration-300 translate-x-full opacity-0 pointer-events-auto`;
+            el.innerHTML = `<span>${msg}</span>`;
+            container.appendChild(el);
+            requestAnimationFrame(() => el.classList.remove('translate-x-full', 'opacity-0'));
+            setTimeout(() => {
+                el.classList.add('translate-x-full', 'opacity-0');
+                setTimeout(() => el.remove(), 300);
+            }, 3200);
+        }
+
+        // 6. ĐIỀU HƯỚNG GIỮA 5 PHÂN HỆ
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('-translate-x-full');
+            document.getElementById('sidebar-overlay').classList.toggle('hidden');
+        }
+
+        function changeShift(val) {
+            document.getElementById('header-shift-label').innerText = val;
+            showToast(`Đã chuyển sang ${val}`, 'info');
+        }
+
+        function switchTab(tabKey) {
+            document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+            document.getElementById(`panel-${tabKey}`).classList.remove('hidden');
+
+            document.querySelectorAll('.nav-btn').forEach(b => {
+                b.classList.remove('bg-seouly-red', 'text-white', 'shadow-md', 'shadow-red-600/25');
+                b.classList.add('text-slate-300', 'hover:bg-white/10');
+            });
+            const activeNav = document.getElementById(`nav-${tabKey}`);
+            activeNav.classList.remove('text-slate-300', 'hover:bg-white/10');
+            activeNav.classList.add('bg-seouly-red', 'text-white', 'shadow-md', 'shadow-red-600/25');
+
+            const titles = {
+                home: 'Trang Chủ & Tổng Quan Hoạt Động',
+                pos: 'Sơ Đồ Bàn, Trạng Thái & Order Món Ăn',
+                menu: 'Quản Lý Menu & Bảng Giá Seouly',
+                kds: 'Màn Hình Bếp / Bar (Kitchen Display System)',
+                reports: 'Lịch Sử Hóa Đơn & Báo Cáo Doanh Thu'
+            };
+            document.getElementById('header-page-title').innerText = titles[tabKey];
+
+            if (window.innerWidth < 1024) {
+                document.getElementById('sidebar').classList.add('-translate-x-full');
+                document.getElementById('sidebar-overlay').classList.add('hidden');
+            }
+
+            syncAllViews();
+        }
+
+        function syncAllViews() {
+            updateGlobalBadges();
+            renderHomeDashboard();
+            renderPosView();
+            renderManageMenuView();
+            renderKdsFullView();
+            renderReportsView();
+            lucide.createIcons();
+        }
+
+        function updateGlobalBadges() {
+            const occupiedCount = tablesData.filter(t => t.status === 'occupied' || t.status === 'paying').length;
+            document.getElementById('nav-badge-tables').innerText = `${occupiedCount}/${tablesData.length}`;
+            document.getElementById('nav-badge-kds').innerText = kdsQueue.length;
+            document.getElementById('header-kds-dot').innerText = kdsQueue.length;
+        }
+
+        // Thao tác nhanh từ Banner / Header
+        function openQuickEmptyTable() {
+            const emptyTable = tablesData.find(t => t.status === 'empty');
+            if (!emptyTable) {
+                showToast('Hiện tại tất cả các bàn đều đã kín khách!', 'warning');
+                return;
+            }
+            activeTableId = emptyTable.id;
+            emptyTable.status = 'occupied';
+            emptyTable.guests = 2;
+            emptyTable.checkInTime = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+            switchTab('pos');
+            showToast(`Đã mở ${emptyTable.name} (${emptyTable.zone}) sẵn sàng gọi món!`, 'success');
+        }
+
+        function openTakeawayOrder() {
+            const takeawayTable = tablesData.find(t => t.name.startsWith('Mang Về') && t.status === 'empty') || tablesData.find(t => t.name.startsWith('Mang Về'));
+            if (takeawayTable) {
+                activeTableId = takeawayTable.id;
+                if (takeawayTable.status === 'empty') {
+                    takeawayTable.status = 'occupied';
+                    takeawayTable.guests = 1;
+                    takeawayTable.checkInTime = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+                }
+                switchTab('pos');
+                showToast(`Đang mở đơn ${takeawayTable.name}`, 'info');
+            }
+        }
+
+        // 7. PHÂN HỆ 1: RENDER TRANG CHỦ & TỔNG QUAN
+        function renderHomeDashboard() {
+            const emptyTables = tablesData.filter(t => t.status === 'empty').length;
+            const occupiedTables = tablesData.filter(t => t.status === 'occupied').length;
+            const payingTables = tablesData.filter(t => t.status === 'paying').length;
+
+            document.getElementById('kpi-empty-tables').innerText = `${emptyTables} / ${tablesData.length} bàn`;
+            document.getElementById('kpi-occupied-badge').innerText = `${occupiedTables + payingTables} đang phục vụ`;
+            document.getElementById('kpi-table-breakdown').innerText = `Trống: ${emptyTables} • Đang ăn: ${occupiedTables} • Chờ TT: ${payingTables}`;
+
+            const paidSum = paidInvoices.reduce((s, inv) => s + inv.total, 0);
+            const activeUnpaidSum = tablesData.reduce((s, t) => s + calculateTableFinancials(t).grandTotal, 0);
+            document.getElementById('kpi-total-revenue').innerText = formatMoney(paidSum + activeUnpaidSum);
+            document.getElementById('kpi-revenue-detail').innerText = `Đã thu: ${formatMoney(paidSum)} • Đang ăn: ${formatMoney(activeUnpaidSum)}`;
+
+            document.getElementById('kpi-kds-count').innerText = `${kdsQueue.length} món`;
+
+            // Render Tình trạng bàn theo khu vực
+            const zones = ['Tầng 1', 'Tầng 2', 'VIP & Mang về'];
+            const zonesContainer = document.getElementById('home-zones-container');
+            zonesContainer.innerHTML = zones.map(zName => {
+                const zTables = tablesData.filter(t => t.zone === zName);
+                return `
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-extrabold uppercase tracking-wider text-slate-700">${zName}</span>
+                            <span class="text-[11px] font-semibold text-slate-400">${zTables.filter(t => t.status === 'empty').length}/${zTables.length} bàn trống</span>
+                        </div>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                            ${zTables.map(t => {
+                                const fin = calculateTableFinancials(t);
+                                let style = 'bg-emerald-50/70 border-emerald-200 text-emerald-900 hover:border-emerald-500';
+                                let badge = '<span class="text-[10px] font-bold text-emerald-600">Bàn trống</span>';
+                                if (t.status === 'occupied') {
+                                    style = 'bg-red-50 border-red-200 text-slate-900 hover:border-seouly-red';
+                                    badge = `<span class="text-[10px] font-extrabold text-seouly-red">${formatMoney(fin.grandTotal)}</span>`;
+                                } else if (t.status === 'paying') {
+                                    style = 'bg-amber-50 border-amber-300 text-slate-900 hover:border-amber-500';
+                                    badge = `<span class="text-[10px] font-extrabold text-amber-700">Chờ TT • ${formatMoney(fin.grandTotal)}</span>`;
+                                } else if (t.status === 'reserved') {
+                                    style = 'bg-purple-50 border-purple-200 text-purple-900 hover:border-purple-500';
+                                    badge = `<span class="text-[10px] font-bold text-purple-700">${t.checkInTime || 'Đặt trước'}</span>`;
+                                }
+                                return `
+                                    <button onclick="jumpToTablePOS(${t.id})" class="p-2.5 rounded-xl border text-left transition ${style} flex flex-col justify-between">
+                                        <div class="flex items-center justify-between w-full">
+                                            <span class="text-xs font-extrabold">${t.name}</span>
+                                            <span class="text-[10px] text-slate-400">${t.items.length > 0 ? t.items.length + ' món' : ''}</span>
+                                        </div>
+                                        <div class="mt-1.5 truncate w-full">${badge}</div>
+                                    </button>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // Render Kitchen Display Mini
+            const miniKds = document.getElementById('home-kds-mini-list');
+            if (kdsQueue.length === 0) {
+                miniKds.innerHTML = `<div class="text-center py-10 text-xs text-slate-400">Bếp đã hoàn thành tất cả các món!</div>`;
+            } else {
+                miniKds.innerHTML = kdsQueue.map(k => `
+                    <div class="p-3 rounded-xl border border-slate-200/80 bg-slate-50/70 flex items-center justify-between gap-3">
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <span class="px-2 py-0.5 rounded bg-seouly-charcoal text-white text-[11px] font-extrabold">${k.tableName}</span>
+                                ${renderSpicyBadge(k.spicy)}
+                                <span class="text-[10px] font-bold ${k.status === 'cooking' ? 'text-seouly-orange' : 'text-slate-500'}">• ${k.status === 'cooking' ? 'Đang nấu' : 'Chờ nấu'} (${k.waitMins}p)</span>
+                            </div>
+                            <p class="text-xs font-extrabold text-slate-800 mt-1 truncate">${k.qty}x ${k.dishName}</p>
+                            ${k.note ? `<p class="text-[11px] text-seouly-red font-medium truncate">Ghi chú: ${k.note}</p>` : ''}
+                        </div>
+                        <button onclick="advanceKdsItem('${k.id}')" class="shrink-0 px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold ${k.status === 'pending' ? 'bg-seouly-orange text-white' : 'bg-emerald-600 text-white'} hover:opacity-90">
+                            ${k.status === 'pending' ? 'Nấu' : 'Xong'}
+                        </button>
+                    </div>
+                `).join('');
+            }
+        }
+
+        function jumpToTablePOS(tableId) {
+            activeTableId = tableId;
+            switchTab('pos');
+        }
+
+        // 8. PHÂN HỆ 2: SƠ ĐỒ BÀN & POS ORDER
+        function renderPosView() {
+            renderPosTablesGrid();
+            renderPosMenuGrid();
+            renderActiveTableBill();
+        }
+
+        function setPosZoneFilter(zone, btn) {
+            posZoneFilter = zone;
+            document.querySelectorAll('.pos-zone-btn').forEach(b => {
+                b.classList.remove('bg-white', 'text-slate-900', 'shadow-2xs');
+                b.classList.add('text-slate-600');
+            });
+            btn.classList.add('bg-white', 'text-slate-900', 'shadow-2xs');
+            btn.classList.remove('text-slate-600');
+            renderPosTablesGrid();
+        }
+
+        function setPosStatusFilter(status, btn) {
+            posStatusFilter = status;
+            document.querySelectorAll('.pos-status-btn').forEach(b => b.classList.remove('ring-2', 'ring-seouly-charcoal'));
+            btn.classList.add('ring-2', 'ring-seouly-charcoal');
+            renderPosTablesGrid();
+        }
+
+        function renderPosTablesGrid() {
+            const emptyC = tablesData.filter(t => t.status === 'empty').length;
+            const occC = tablesData.filter(t => t.status === 'occupied').length;
+            const payC = tablesData.filter(t => t.status === 'paying').length;
+            document.getElementById('pos-table-summary').innerText = `Trống: ${emptyC} | Đang phục vụ: ${occC} | Chờ TT: ${payC}`;
+
+            const filtered = tablesData.filter(t => {
+                const matchZone = posZoneFilter === 'all' || t.zone === posZoneFilter;
+                const matchStatus = posStatusFilter === 'all' || t.status === posStatusFilter;
+                return matchZone && matchStatus;
+            });
+
+            const grid = document.getElementById('pos-tables-grid');
+            grid.innerHTML = filtered.map(t => {
+                const fin = calculateTableFinancials(t);
+                const isSelected = t.id === activeTableId;
+                const totalDishQty = t.items.reduce((s, i) => s + i.qty, 0);
+
+                let cardBg = 'bg-emerald-50/50 border-emerald-200 hover:border-emerald-500';
+                let dot = 'bg-emerald-500';
+                let statusText = 'Bàn trống';
+                let statusColor = 'text-emerald-600';
+
+                if (t.status === 'occupied') {
+                    cardBg = 'bg-red-50/80 border-red-200 hover:border-seouly-red';
+                    dot = 'bg-seouly-red';
+                    statusText = `${t.guests} khách • ${t.checkInTime || '18:00'}`;
+                    statusColor = 'text-seouly-red';
+                } else if (t.status === 'paying') {
+                    cardBg = 'bg-amber-50 border-amber-300 hover:border-amber-500';
+                    dot = 'bg-amber-400';
+                    statusText = 'Chờ thanh toán';
+                    statusColor = 'text-amber-700';
+                } else if (t.status === 'reserved') {
+                    cardBg = 'bg-purple-50 border-purple-200 hover:border-purple-500';
+                    dot = 'bg-purple-500';
+                    statusText = t.checkInTime || 'Đặt trước';
+                    statusColor = 'text-purple-700';
+                }
+
+                const selectedRing = isSelected ? 'ring-2 ring-seouly-charcoal border-seouly-charcoal shadow-md' : '';
+
+                return `
+                    <div onclick="selectPosTable(${t.id})" class="cursor-pointer p-2.5 rounded-xl border transition-all ${cardBg} ${selectedRing} flex flex-col justify-between h-28">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-black text-slate-900 truncate">${t.name}</span>
+                            <span class="w-2.5 h-2.5 rounded-full ${dot} shrink-0"></span>
+                        </div>
+                        <div class="my-1">
+                            <span class="text-[10px] font-bold ${statusColor} block truncate">${statusText}</span>
+                            <span class="text-[10px] text-slate-400">${t.seats > 0 ? t.seats + ' ghế • ' : ''}${t.zone}</span>
+                        </div>
+                        <div class="flex items-center justify-between pt-1 border-t border-black/5">
+                            <span class="text-xs font-black ${fin.grandTotal > 0 ? 'text-slate-900' : 'text-slate-400'}">${fin.grandTotal > 0 ? formatMoney(fin.grandTotal) : '0đ'}</span>
+                            ${totalDishQty > 0 ? `<span class="px-1.5 py-0.2 rounded bg-white text-[10px] font-extrabold text-seouly-red shadow-2xs">${totalDishQty} món</span>` : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function selectPosTable(id) {
+            activeTableId = id;
+            renderPosTablesGrid();
+            renderActiveTableBill();
+        }
+
+        function updateActiveTableStatus(newStatus) {
+            const table = tablesData.find(t => t.id === activeTableId);
+            if (!table) return;
+            if (newStatus === 'empty' && table.items.length > 0) {
+                showToast('Bàn đang có món order, vui lòng thanh toán hoặc xóa hết món trước!', 'warning');
+                document.getElementById('bill-table-status').value = table.status;
+                return;
+            }
+            table.status = newStatus;
+            if (newStatus === 'occupied' && !table.checkInTime) {
+                table.guests = table.seats || 2;
+                table.checkInTime = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+            }
+            if (newStatus === 'reserved') {
+                table.checkInTime = 'Đặt 20:00';
+            }
+            renderPosTablesGrid();
+            renderActiveTableBill();
+            updateGlobalBadges();
+        }
+
+        function editGuestCount() {
+            const table = tablesData.find(t => t.id === activeTableId);
+            if (!table) return;
+            const nextGuests = (table.guests % 8) + 1;
+            table.guests = nextGuests;
+            if (table.status === 'empty') {
+                table.status = 'occupied';
+                table.checkInTime = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+            }
+            renderPosTablesGrid();
+            renderActiveTableBill();
+        }
+
+        function setPosMenuCategory(cat, btn) {
+            posMenuCategory = cat;
+            document.querySelectorAll('.pos-cat-tab').forEach(b => {
+                b.classList.remove('bg-seouly-red', 'text-white');
+                b.classList.add('bg-slate-100', 'text-slate-600');
+            });
+            btn.classList.add('bg-seouly-red', 'text-white');
+            btn.classList.remove('bg-slate-100', 'text-slate-600');
+            renderPosMenuGrid();
+        }
+
+        function renderPosMenuGrid() {
+            const keyword = document.getElementById('pos-search-input').value.trim().toLowerCase();
+            const filtered = menuCatalog.filter(m => {
+                const matchCat = posMenuCategory === 'all' || m.category === posMenuCategory;
+                const matchKey = m.name.toLowerCase().includes(keyword) || m.code.toLowerCase().includes(keyword);
+                return matchCat && matchKey;
+            });
+
+            const listEl = document.getElementById('pos-menu-list');
+            listEl.innerHTML = filtered.map(dish => {
+                const locked = !dish.available;
+                return `
+                    <div onclick="${locked ? '' : `onSelectMenuDish(${dish.id})`}" class="p-3 rounded-xl border transition flex flex-col justify-between ${locked ? 'bg-slate-100 border-slate-200 opacity-60 cursor-not-allowed' : 'bg-white border-slate-200 hover:border-seouly-red hover:shadow-sm cursor-pointer'}">
+                        <div class="flex items-start gap-2.5">
+                            <div class="shrink-0">${getDishIconSVG(dish.icon)}</div>
+                            <div class="min-w-0 flex-1">
+                                <div class="flex items-center gap-1">
+                                    <span class="text-[10px] font-bold text-slate-400">${dish.code}</span>
+                                    ${dish.hasSpicy ? '<span class="text-[10px] font-extrabold text-seouly-orange">🌶️ 0-7</span>' : ''}
+                                </div>
+                                <h4 class="text-xs font-extrabold text-slate-900 leading-snug line-clamp-1">${dish.name}</h4>
+                                <p class="text-[11px] text-slate-400 line-clamp-1 mt-0.5">${dish.desc}</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between mt-2.5 pt-2 border-t border-slate-100">
+                            <span class="text-xs font-black text-seouly-red">${formatMoney(dish.price)}</span>
+                            ${locked
+                                ? '<span class="px-2 py-0.5 rounded bg-red-100 text-red-700 text-[10px] font-extrabold">Hết hàng</span>'
+                                : '<span class="px-2.5 py-1 rounded-lg bg-red-50 text-seouly-red hover:bg-seouly-red hover:text-white text-[11px] font-extrabold transition">+ Chọn món</span>'
+                            }
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Mở Modal Tùy chỉnh Cấp độ cay & Topping
+        function onSelectMenuDish(dishId) {
+            const dish = menuCatalog.find(d => d.id === dishId);
+            if (!dish || !dish.available) return;
+
+            customizingDish = dish;
+            selectedSpicy = dish.hasSpicy ? 1 : null;
+            selectedToppings = [];
+
+            document.getElementById('cust-dish-name').innerText = `${dish.code} - ${dish.name}`;
+            document.getElementById('cust-note-input').value = '';
+
+            const spicySec = document.getElementById('cust-spicy-section');
+            if (dish.hasSpicy) {
+                spicySec.classList.remove('hidden');
+                renderCustomizerSpicyGrid();
+            } else {
+                spicySec.classList.add('hidden');
+            }
+
+            renderCustomizerToppings();
+            updateCustomizerUnitPrice();
+
+            const modal = document.getElementById('customizer-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function renderCustomizerSpicyGrid() {
+            const grid = document.getElementById('cust-spicy-grid');
+            const currentMeta = spicyLevelsMeta[selectedSpicy] || spicyLevelsMeta[1];
+            document.getElementById('cust-spicy-desc').innerText = `${currentMeta.title}: ${currentMeta.desc}`;
+
+            grid.innerHTML = spicyLevelsMeta.map(m => {
+                const isSel = m.level === selectedSpicy;
+                const cls = isSel ? `${m.btnActive} shadow-md scale-[1.03]` : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-seouly-orange';
+                return `
+                    <button type="button" onclick="pickSpicyLevel(${m.level})" class="p-2 rounded-xl border text-center transition ${cls}">
+                        <div class="text-xs font-black">🔥 ${m.title}</div>
+                        <div class="text-[10px] opacity-85 truncate">${m.desc.split('-')[0]}</div>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function pickSpicyLevel(lvl) {
+            selectedSpicy = lvl;
+            renderCustomizerSpicyGrid();
+        }
+
+        function renderCustomizerToppings() {
+            const grid = document.getElementById('cust-toppings-grid');
+            grid.innerHTML = toppingOptions.map(tp => {
+                const checked = selectedToppings.some(x => x.id === tp.id);
+                return `
+                    <label onclick="toggleTopping('${tp.id}')" class="cursor-pointer p-2.5 rounded-xl border text-xs flex items-center justify-between transition ${checked ? 'border-seouly-red bg-red-50/70 font-extrabold text-seouly-red' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'}">
+                        <span>+ ${tp.name}</span>
+                        <span class="font-bold">${formatMoney(tp.price)}</span>
+                    </label>
+                `;
+            }).join('');
+        }
+
+        function toggleTopping(tpId) {
+            const exists = selectedToppings.find(x => x.id === tpId);
+            if (exists) {
+                selectedToppings = selectedToppings.filter(x => x.id !== tpId);
+            } else {
+                const obj = toppingOptions.find(x => x.id === tpId);
+                if (obj) selectedToppings.push(obj);
+            }
+            renderCustomizerToppings();
+            updateCustomizerUnitPrice();
+        }
+
+        function addQuickNote(txt) {
+            const inp = document.getElementById('cust-note-input');
+            inp.value = inp.value ? `${inp.value}, ${txt}` : txt;
+        }
+
+        function updateCustomizerUnitPrice() {
+            if (!customizingDish) return;
+            const topSum = selectedToppings.reduce((s, t) => s + t.price, 0);
+            document.getElementById('cust-total-unit-price').innerText = formatMoney(customizingDish.price + topSum);
+        }
+
+        function closeCustomizerModal() {
+            const modal = document.getElementById('customizer-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            customizingDish = null;
+        }
+
+        function confirmCustomDish() {
+            if (!customizingDish) return;
+            const table = tablesData.find(t => t.id === activeTableId);
+            if (!table) return;
+
+            if (table.status === 'empty' || table.status === 'reserved') {
+                table.status = 'occupied';
+                if (!table.guests) table.guests = table.seats || 2;
+                table.checkInTime = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+            }
+
+            const note = document.getElementById('cust-note-input').value.trim();
+            const topSignature = selectedToppings.map(t => t.id).sort().join(',');
+
+            const existing = table.items.find(i =>
+                i.dishId === customizingDish.id &&
+                i.spicy === selectedSpicy &&
+                i.note === note &&
+                i.toppings.map(t => t.id).sort().join(',') === topSignature
+            );
+
+            if (existing) {
+                existing.qty += 1;
+            } else {
+                table.items.push({
+                    uid: 'itm_' + Date.now() + Math.random().toString(36).substr(2, 4),
+                    dishId: customizingDish.id,
+                    name: customizingDish.name,
+                    basePrice: customizingDish.price,
+                    spicy: selectedSpicy,
+                    toppings: [...selectedToppings],
+                    note,
+                    qty: 1
+                });
+            }
+
+            showToast(`Đã thêm ${customizingDish.name}${selectedSpicy !== null ? ` (Cấp ${selectedSpicy})` : ''} vào ${table.name}`, 'success');
+            closeCustomizerModal();
+            renderPosTablesGrid();
+            renderActiveTableBill();
+            updateGlobalBadges();
+        }
+
+        // Render Hóa đơn & Tính tiền bên cột phải POS
+        function renderActiveTableBill() {
+            const table = tablesData.find(t => t.id === activeTableId);
+            if (!table) return;
+
+            document.getElementById('bill-table-name').innerText = table.name.toUpperCase();
+            document.getElementById('bill-table-zone').innerText = `${table.zone}${table.seats > 0 ? ' • ' + table.seats + ' ghế' : ''}`;
+            document.getElementById('bill-table-status').value = table.status;
+
+            const metaStr = table.status === 'empty'
+                ? 'Bàn đang trống • Chọn món để mở bàn'
+                : `Giờ vào: ${table.checkInTime || '18:30'} • ${table.guests || 2} khách`;
+            document.getElementById('bill-table-meta').innerText = metaStr;
+
+            // Đồng bộ checkbox phụ thu VIP / giảm giá / VAT của bàn
+            document.getElementById('opt-vip-fee').checked = table.vipFee;
+            document.getElementById('opt-discount').value = String(table.discountVal);
+            document.getElementById('opt-vat').checked = table.vatEnabled;
+
+            const container = document.getElementById('bill-items-container');
+            if (table.items.length === 0) {
+                container.innerHTML = `
+                    <div class="h-full flex flex-col items-center justify-center text-center text-slate-400 py-10">
+                        <i data-lucide="utensils" class="w-10 h-10 mb-2 opacity-40"></i>
+                        <p class="text-xs font-bold">Chưa có món nào trong ${table.name}</p>
+                        <p class="text-[11px] mt-1">Chọn món từ thực đơn bên cạnh để order</p>
+                    </div>
+                `;
+            } else {
+                container.innerHTML = table.items.map(item => {
+                    const topSum = item.toppings.reduce((s, t) => s + t.price, 0);
+                    const unitPrice = item.basePrice + topSum;
+                    const lineTotal = unitPrice * item.qty;
+                    const topText = item.toppings.map(t => `+ ${t.name}`).join(', ');
+
+                    return `
+                        <div class="p-3 rounded-xl bg-white border border-slate-200/80 shadow-2xs">
+                            <div class="flex items-start justify-between gap-2">
+                                <div class="min-w-0 flex-1">
+                                    <h5 class="text-xs font-extrabold text-slate-900 leading-snug">${item.name}</h5>
+                                    <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                                        ${renderSpicyBadge(item.spicy)}
+                                        <span class="text-[11px] text-slate-400">${formatMoney(unitPrice)}/phần</span>
+                                    </div>
+                                    ${topText ? `<p class="text-[11px] font-semibold text-seouly-orange mt-1">${topText}</p>` : ''}
+                                    ${item.note ? `<p class="text-[11px] text-slate-500 italic mt-0.5">Ghi chú: "${item.note}"</p>` : ''}
+                                </div>
+                                <button onclick="deleteBillItem('${item.uid}')" class="text-slate-400 hover:text-seouly-red p-1">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
+                            <div class="flex items-center justify-between mt-2.5 pt-2 border-t border-slate-100">
+                                <span class="text-xs font-black text-seouly-red">${formatMoney(lineTotal)}</span>
+                                <div class="flex items-center gap-2 bg-slate-100 rounded-lg p-0.5">
+                                    <button onclick="changeBillItemQty('${item.uid}', -1)" class="w-6 h-6 rounded-md bg-white text-slate-800 font-black text-xs hover:bg-slate-200 shadow-2xs">-</button>
+                                    <span class="text-xs font-extrabold w-5 text-center">${item.qty}</span>
+                                    <button onclick="changeBillItemQty('${item.uid}', 1)" class="w-6 h-6 rounded-md bg-white text-slate-800 font-black text-xs hover:bg-slate-200 shadow-2xs">+</button>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            recalculateBill();
+            lucide.createIcons();
+        }
+
+        function recalculateBill() {
+            const table = tablesData.find(t => t.id === activeTableId);
+            if (!table) return;
+
+            table.vipFee = document.getElementById('opt-vip-fee').checked;
+            table.discountVal = parseInt(document.getElementById('opt-discount').value, 10) || 0;
+            table.vatEnabled = document.getElementById('opt-vat').checked;
+
+            const fin = calculateTableFinancials(table);
+
+            document.getElementById('bill-subtotal').innerText = formatMoney(fin.subtotal);
+
+            const vipRow = document.getElementById('bill-vip-row');
+            if (fin.vipFee > 0) {
+                vipRow.classList.remove('hidden');
+                vipRow.classList.add('flex');
+            } else {
+                vipRow.classList.add('hidden');
+                vipRow.classList.remove('flex');
+            }
+
+            const discRow = document.getElementById('bill-discount-row');
+            if (fin.discount > 0) {
+                discRow.classList.remove('hidden');
+                discRow.classList.add('flex');
+                document.getElementById('bill-discount-val').innerText = `-${formatMoney(fin.discount)}`;
+            } else {
+                discRow.classList.add('hidden');
+                discRow.classList.remove('flex');
+            }
+
+            const vatRow = document.getElementById('bill-vat-row');
+            if (fin.vat > 0) {
+                vatRow.classList.remove('hidden');
+                vatRow.classList.add('flex');
+                document.getElementById('bill-vat-val').innerText = `+${formatMoney(fin.vat)}`;
+            } else {
+                vatRow.classList.add('hidden');
+                vatRow.classList.remove('flex');
+            }
+
+            document.getElementById('bill-grand-total').innerText = formatMoney(fin.grandTotal);
+            renderPosTablesGrid();
+        }
+
+        function changeBillItemQty(uid, delta) {
+            const table = tablesData.find(t => t.id === activeTableId);
+            if (!table) return;
+            const itm = table.items.find(i => i.uid === uid);
+            if (!itm) return;
+            itm.qty += delta;
+            if (itm.qty <= 0) {
+                table.items = table.items.filter(i => i.uid !== uid);
+            }
+            if (table.items.length === 0) {
+                table.status = 'empty';
+                table.vipFee = false;
+                table.discountVal = 0;
+            }
+            renderPosTablesGrid();
+            renderActiveTableBill();
+            updateGlobalBadges();
+        }
+
+        function deleteBillItem(uid) {
+            const table = tablesData.find(t => t.id === activeTableId);
+            if (!table) return;
+            table.items = table.items.filter(i => i.uid !== uid);
+            if (table.items.length === 0) {
+                table.status = 'empty';
+                table.vipFee = false;
+                table.discountVal = 0;
+            }
+            renderPosTablesGrid();
+            renderActiveTableBill();
+            updateGlobalBadges();
+        }
+
+        function sendOrderToKitchen() {
+            const table = tablesData.find(t => t.id === activeTableId);
+            if (!table || table.items.length === 0) {
+                showToast('Vui lòng chọn món trước khi gửi xuống Bếp!', 'warning');
+                return;
+            }
+            table.items.forEach(itm => {
+                kdsQueue.unshift({
+                    id: 'KDS-' + Math.floor(10 + Math.random() * 90),
+                    tableName: table.name,
+                    dishName: itm.name,
+                    qty: itm.qty,
+                    spicy: itm.spicy,
+                    toppings: itm.toppings.map(t => t.name),
+                    note: itm.note,
+                    status: 'pending',
+                    waitMins: 0
+                });
+            });
+            updateGlobalBadges();
+            showToast(`Đã chuyển phiếu order của ${table.name} xuống màn hình Bếp!`, 'success');
+        }
+
+        // Chuyển bàn / Gộp bàn
+        function openTransferMergeModal() {
+            const table = tablesData.find(t => t.id === activeTableId);
+            if (!table || table.items.length === 0) {
+                showToast('Chỉ có thể chuyển hoặc gộp bàn đang có món order!', 'warning');
+                return;
+            }
+            document.getElementById('transfer-from-name').innerText = `${table.name} (${table.zone})`;
+            const select = document.getElementById('transfer-target-select');
+            select.innerHTML = tablesData
+                .filter(t => t.id !== activeTableId)
+                .map(t => `<option value="${t.id}">${t.name} (${t.zone}) - ${t.status === 'empty' ? '🟢 Bàn trống (Chuyển bàn)' : '🔴 Đang có khách (Gộp bàn)'}</option>`)
+                .join('');
+
+            const modal = document.getElementById('transfer-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeTransferModal() {
+            const modal = document.getElementById('transfer-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function executeTransferOrMerge() {
+            const fromTable = tablesData.find(t => t.id === activeTableId);
+            const targetId = parseInt(document.getElementById('transfer-target-select').value, 10);
+            const toTable = tablesData.find(t => t.id === targetId);
+            if (!fromTable || !toTable) return;
+
+            const isMerge = toTable.items.length > 0;
+            toTable.items.push(...fromTable.items);
+            toTable.status = 'occupied';
+            if (!toTable.checkInTime) toTable.checkInTime = fromTable.checkInTime;
+            toTable.guests = (toTable.guests || 0) + (fromTable.guests || 2);
+
+            // Reset bàn cũ
+            fromTable.items = [];
+            fromTable.status = 'empty';
+            fromTable.guests = 0;
+            fromTable.checkInTime = null;
+            fromTable.vipFee = false;
+            fromTable.discountVal = 0;
+
+            activeTableId = toTable.id;
+            closeTransferModal();
+            renderPosView();
+            updateGlobalBadges();
+            showToast(isMerge ? `Đã gộp món sang ${toTable.name}!` : `Đã chuyển toàn bộ bàn sang ${toTable.name}!`, 'success');
+        }
+
+        // 9. MODAL THANH TOÁN & IN TẠM TÍNH
+        function openBillModal(previewOnly = false) {
+            const table = tablesData.find(t => t.id === activeTableId);
+            if (!table || table.items.length === 0) {
+                showToast('Bàn chưa có món để xuất phiếu!', 'warning');
+                return;
+            }
+
+            isPreviewBillOnly = previewOnly;
+            if (!previewOnly) {
+                table.status = 'paying';
+                renderPosTablesGrid();
+                renderActiveTableBill();
+            }
+
+            const fin = calculateTableFinancials(table);
+            const invCode = 'HD-' + (8825 + paidInvoices.length);
+            const nowStr = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+
+            document.getElementById('bill-modal-title').innerText = previewOnly ? 'In Phiếu Tạm Tính' : 'Thanh Toán & Xuất Hóa Đơn';
+            document.getElementById('print-bill-type').innerText = previewOnly ? 'PHIẾU TẠM TÍNH' : 'HÓA ĐƠN THANH TOÁN';
+            document.getElementById('print-inv-id').innerText = '#' + invCode;
+            document.getElementById('print-table-name').innerText = table.name;
+            document.getElementById('print-time').innerText = nowStr;
+
+            document.getElementById('print-items-list').innerHTML = table.items.map(itm => {
+                const topSum = itm.toppings.reduce((s, t) => s + t.price, 0);
+                const lineTotal = (itm.basePrice + topSum) * itm.qty;
+                return `
+                    <div>
+                        <div class="flex justify-between font-bold">
+                            <span>${itm.qty}x ${itm.name} ${itm.spicy !== null ? `[Cấp ${itm.spicy}]` : ''}</span>
+                            <span>${formatMoney(lineTotal)}</span>
+                        </div>
+                        ${itm.toppings.length > 0 ? `<div class="text-[10px] text-slate-500 pl-3">+ ${itm.toppings.map(t => t.name).join(', ')}</div>` : ''}
+                    </div>
+                `;
+            }).join('');
+
+            let summaryHtml = `<div class="flex justify-between"><span>Tạm tính tiền món:</span><span>${formatMoney(fin.subtotal)}</span></div>`;
+            if (fin.vipFee > 0) summaryHtml += `<div class="flex justify-between"><span>Phụ thu phòng VIP:</span><span>+${formatMoney(fin.vipFee)}</span></div>`;
+            if (fin.discount > 0) summaryHtml += `<div class="flex justify-between"><span>Giảm giá:</span><span>-${formatMoney(fin.discount)}</span></div>`;
+            if (fin.vat > 0) summaryHtml += `<div class="flex justify-between"><span>Thuế VAT (8%):</span><span>+${formatMoney(fin.vat)}</span></div>`;
+            document.getElementById('print-summary-lines').innerHTML = summaryHtml;
+
+            document.getElementById('print-grand-total').innerText = formatMoney(fin.grandTotal);
+            document.getElementById('qr-amount-text').innerText = formatMoney(fin.grandTotal);
+
+            // Thiết lập tiền mặt gợi ý
+            const cashInput = document.getElementById('cash-given-input');
+            cashInput.value = fin.grandTotal;
+            calculateChange();
+
+            const suggestions = [fin.grandTotal, Math.ceil(fin.grandTotal / 50000) * 50000, Math.ceil(fin.grandTotal / 100000) * 100000, 500000];
+            const uniqueSug = [...new Set(suggestions)].filter(v => v >= fin.grandTotal).slice(0, 4);
+            document.getElementById('quick-cash-buttons').innerHTML = uniqueSug.map(amt => `
+                <button type="button" onclick="document.getElementById('cash-given-input').value=${amt}; calculateChange();" class="px-2 py-1 rounded-lg bg-white border border-emerald-300 text-[11px] font-bold text-emerald-800 hover:bg-emerald-100">${formatMoney(amt)}</button>
+            `).join('');
+
+            document.getElementById('confirm-pay-btn').style.display = previewOnly ? 'none' : 'flex';
+
+            const modal = document.getElementById('bill-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function closeBillModal() {
+            const modal = document.getElementById('bill-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function togglePaymentMethodUI() {
+            const method = document.querySelector('input[name="pay_method"]:checked').value;
+            if (method === 'Tiền mặt') {
+                document.getElementById('cash-payment-box').classList.remove('hidden');
+                document.getElementById('qr-payment-box').classList.add('hidden');
+            } else {
+                document.getElementById('cash-payment-box').classList.add('hidden');
+                document.getElementById('qr-payment-box').classList.remove('hidden');
+            }
+        }
+
+        function calculateChange() {
+            const table = tablesData.find(t => t.id === activeTableId);
+            if (!table) return;
+            const total = calculateTableFinancials(table).grandTotal;
+            const given = parseInt(document.getElementById('cash-given-input').value, 10) || 0;
+            const change = Math.max(0, given - total);
+            document.getElementById('cash-change-output').innerText = formatMoney(change);
+        }
+
+        function finalizeCheckout() {
+            const table = tablesData.find(t => t.id === activeTableId);
+            if (!table || table.items.length === 0) return;
+
+            const fin = calculateTableFinancials(table);
+            const method = document.querySelector('input[name="pay_method"]:checked').value;
+            const invCode = document.getElementById('print-inv-id').innerText.replace('#', '');
+            const nowStr = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+
+            // Lưu vào lịch sử hóa đơn
+            paidInvoices.unshift({
+                id: invCode,
+                tableName: table.name,
+                zone: table.zone,
+                time: nowStr,
+                method: method,
+                subtotal: fin.subtotal,
+                vipFee: fin.vipFee,
+                discount: fin.discount,
+                vat: fin.vat,
+                total: fin.grandTotal,
+                items: table.items.map(itm => ({
+                    name: itm.name,
+                    qty: itm.qty,
+                    spicy: itm.spicy,
+                    toppings: [...itm.toppings],
+                    unitTotal: itm.basePrice + itm.toppings.reduce((s, t) => s + t.price, 0)
+                }))
+            });
+
+            // Giải phóng bàn về trạng thái Bàn trống
+            const paidTableName = table.name;
+            table.items = [];
+            table.status = 'empty';
+            table.guests = 0;
+            table.checkInTime = null;
+            table.vipFee = false;
+            table.discountVal = 0;
+            table.vatEnabled = false;
+
+            closeBillModal();
+            syncAllViews();
+            showToast(`Thanh toán thành công ${formatMoney(fin.grandTotal)} (${method})! ${paidTableName} đã trống.`, 'success');
+        }
+
+        // 10. PHÂN HỆ 3: QUẢN LÝ MENU & BẢNG GIÁ
+        function setManageMenuCategory(cat, btn) {
+            manageMenuCategory = cat;
+            document.querySelectorAll('.manage-cat-tab').forEach(b => {
+                b.classList.remove('bg-seouly-charcoal', 'text-white');
+                b.classList.add('bg-slate-100', 'text-slate-600');
+            });
+            btn.classList.add('bg-seouly-charcoal', 'text-white');
+            btn.classList.remove('bg-slate-100', 'text-slate-600');
+            renderManageMenuView();
+        }
+
+        function renderManageMenuView() {
+            const filtered = manageMenuCategory === 'all' ? menuCatalog : menuCatalog.filter(m => m.category === manageMenuCategory);
+            const grid = document.getElementById('manage-menu-grid');
+
+            grid.innerHTML = filtered.map(dish => `
+                <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs hover:shadow-md transition flex flex-col justify-between">
+                    <div>
+                        <div class="dish-photo">${getDishIconSVG(dish.icon)}</div>
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="flex items-center gap-2.5">
+                                <div>
+                                    <span class="text-[10px] font-extrabold px-2 py-0.5 rounded bg-slate-100 text-slate-600">${dish.code}</span>
+                                    <span class="text-[10px] font-bold text-seouly-orange block mt-0.5">${dish.category}</span>
+                                </div>
+                            </div>
+                            <button onclick="openMenuFormModal(${dish.id})" class="p-2 rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-800" title="Sửa món & giá">
+                                <i data-lucide="edit-3" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+
+                        <h4 class="text-sm font-extrabold text-slate-900 mt-3">${dish.name}</h4>
+                        <p class="text-xs text-slate-500 mt-1 line-clamp-2">${dish.desc}</p>
+                    </div>
+
+                    <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
+                        <span class="text-base font-black text-seouly-red">${formatMoney(dish.price)}</span>
+
+                        <label class="inline-flex items-center gap-2 cursor-pointer">
+                            <span class="text-xs font-extrabold ${dish.available ? 'text-emerald-600' : 'text-red-500'}">
+                                ${dish.available ? 'Còn món' : 'Hết hàng'}
+                            </span>
+                            <input type="checkbox" ${dish.available ? 'checked' : ''} onchange="toggleDishStatus(${dish.id})" class="sr-only peer">
+                            <div class="w-9 h-5 bg-slate-200 rounded-full peer peer-checked:bg-emerald-500 relative after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:w-4 after:h-4 after:rounded-full after:transition-all peer-checked:after:translate-x-4"></div>
+                        </label>
+                    </div>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function toggleDishStatus(id) {
+            const dish = menuCatalog.find(d => d.id === id);
+            if (!dish) return;
+            dish.available = !dish.available;
+            showToast(`"${dish.name}" đã chuyển sang: ${dish.available ? 'Còn món' : 'Hết hàng (Khóa bên POS)'}`, dish.available ? 'success' : 'warning');
+            renderManageMenuView();
+            renderPosMenuGrid();
+        }
+
+        function openMenuFormModal(editId = null) {
+            const modal = document.getElementById('menu-form-modal');
+            if (editId) {
+                const dish = menuCatalog.find(d => d.id === editId);
+                document.getElementById('menu-form-title').innerText = 'Chỉnh Sửa Món Ăn & Giá Bán';
+                document.getElementById('edit-dish-id').value = dish.id;
+                document.getElementById('edit-dish-code').value = dish.code;
+                document.getElementById('edit-dish-name').value = dish.name;
+                document.getElementById('edit-dish-cat').value = dish.category;
+                document.getElementById('edit-dish-price').value = dish.price;
+                document.getElementById('edit-dish-desc').value = dish.desc;
+                document.getElementById('edit-dish-spicy').checked = dish.hasSpicy;
+                document.getElementById('edit-dish-avail').checked = dish.available;
+            } else {
+                document.getElementById('menu-form-title').innerText = 'Thêm Món Mới Vào Thực Đơn';
+                document.getElementById('edit-dish-id').value = '';
+                document.getElementById('edit-dish-code').value = 'MC0' + (menuCatalog.length + 1);
+                document.getElementById('edit-dish-name').value = '';
+                document.getElementById('edit-dish-price').value = '';
+                document.getElementById('edit-dish-desc').value = '';
+                document.getElementById('edit-dish-spicy').checked = true;
+                document.getElementById('edit-dish-avail').checked = true;
+            }
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeMenuFormModal() {
+            const modal = document.getElementById('menu-form-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function saveMenuDish(e) {
+            e.preventDefault();
+            const editId = document.getElementById('edit-dish-id').value;
+            const code = document.getElementById('edit-dish-code').value.trim().toUpperCase();
+            const name = document.getElementById('edit-dish-name').value.trim();
+            const category = document.getElementById('edit-dish-cat').value;
+            const price = parseInt(document.getElementById('edit-dish-price').value, 10);
+            const desc = document.getElementById('edit-dish-desc').value.trim() || 'Đặc sản Hàn Quốc chuẩn vị Seouly';
+            const hasSpicy = document.getElementById('edit-dish-spicy').checked;
+            const available = document.getElementById('edit-dish-avail').checked;
+
+            const iconMap = {
+                'Mì Cay 7 Cấp Độ': 'noodle-seafood',
+                'Lẩu Tokbokki & Kim Chi': 'hotpot',
+                'Món Ăn Kèm': 'side',
+                'Nước Giải Khát & Trà Sữa': 'drink'
+            };
+
+            if (editId) {
+                const dish = menuCatalog.find(d => d.id === parseInt(editId, 10));
+                if (dish) {
+                    Object.assign(dish, { code, name, category, price, desc, hasSpicy, available, icon: iconMap[category] || 'noodle-seafood' });
+                }
+                showToast(`Đã cập nhật món "${name}"!`, 'success');
+            } else {
+                menuCatalog.unshift({
+                    id: Date.now(),
+                    code, name, category, price, desc, hasSpicy, available,
+                    icon: iconMap[category] || 'noodle-seafood'
+                });
+                showToast(`Đã thêm món mới "${name}" vào thực đơn!`, 'success');
+            }
+
+            closeMenuFormModal();
+            renderManageMenuView();
+            renderPosMenuGrid();
+        }
+
+        // 11. PHÂN HỆ 4: MÀN HÌNH BẾP / BAR (KDS)
+        function renderKdsFullView() {
+            const pendingC = kdsQueue.filter(k => k.status === 'pending').length;
+            const cookingC = kdsQueue.filter(k => k.status === 'cooking').length;
+            document.getElementById('kds-pending-stat').innerText = `Chờ nấu: ${pendingC}`;
+            document.getElementById('kds-cooking-stat').innerText = `Đang nấu: ${cookingC}`;
+
+            const grid = document.getElementById('kds-full-grid');
+            if (kdsQueue.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full bg-white rounded-2xl border border-slate-200 p-12 text-center">
+                        <i data-lucide="check-circle-2" class="w-12 h-12 text-emerald-500 mx-auto mb-3"></i>
+                        <h4 class="text-base font-extrabold text-slate-900">Bếp đã hoàn thành tất cả đơn hàng!</h4>
+                        <p class="text-xs text-slate-500 mt-1">Các đơn order mới từ thu ngân sẽ tự động hiển thị tại đây.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            // Sắp xếp theo thời gian chờ giảm dần
+            const sorted = [...kdsQueue].sort((a, b) => b.waitMins - a.waitMins);
+
+            grid.innerHTML = sorted.map(ticket => {
+                const isCooking = ticket.status === 'cooking';
+                const borderHighlight = ticket.spicy >= 5 ? 'border-seouly-red ring-1 ring-red-200' : (isCooking ? 'border-seouly-orange' : 'border-slate-200');
+                return `
+                    <div class="bg-white rounded-2xl border-2 ${borderHighlight} p-4 shadow-xs flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                                <div class="flex items-center gap-2">
+                                    <span class="px-3 py-1 rounded-xl bg-seouly-charcoal text-white text-xs font-black">${ticket.tableName}</span>
+                                    <span class="text-xs font-bold ${ticket.waitMins >= 5 ? 'text-seouly-red' : 'text-slate-500'}">⏱ Chờ ${ticket.waitMins} phút</span>
+                                </div>
+                                <span class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold ${isCooking ? 'bg-orange-100 text-seouly-orange' : 'bg-slate-100 text-slate-700'}">
+                                    ${isCooking ? '🔥 Đang chế biến' : '⏳ Chờ nhận món'}
+                                </span>
+                            </div>
+
+                            <div class="mt-3">
+                                <div class="flex items-center justify-between gap-2">
+                                    <h4 class="text-base font-black text-slate-900">${ticket.qty}x ${ticket.dishName}</h4>
+                                </div>
+                                <div class="mt-2">
+                                    ${renderSpicyBadge(ticket.spicy)}
+                                </div>
+                                ${ticket.toppings.length > 0 ? `<p class="text-xs font-bold text-seouly-orange mt-2">+ Topping: ${ticket.toppings.join(', ')}</p>` : ''}
+                                ${ticket.note ? `<div class="mt-2 p-2 rounded-xl bg-red-50 border border-red-200 text-xs font-bold text-seouly-red">Lưu ý Bếp: ${ticket.note}</div>` : ''}
+                            </div>
+                        </div>
+
+                        <div class="mt-4 pt-3 border-t border-slate-100 grid grid-cols-2 gap-2">
+                            <button onclick="setKdsStatus('${ticket.id}', 'cooking')" ${isCooking ? 'disabled' : ''} class="py-2.5 px-3 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 transition ${isCooking ? 'bg-slate-100 text-slate-400 cursor-not-allowed' : 'bg-seouly-orange hover:bg-orange-600 text-white'}">
+                                <i data-lucide="flame" class="w-4 h-4"></i>
+                                <span>Bắt Đầu Nấu</span>
+                            </button>
+                            <button onclick="completeKdsTicket('${ticket.id}')" class="py-2.5 px-3 rounded-xl text-xs font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white flex items-center justify-center gap-1.5 transition">
+                                <i data-lucide="check-circle" class="w-4 h-4"></i>
+                                <span>Hoàn Thành / Ra Món</span>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function setKdsStatus(id, status) {
+            const ticket = kdsQueue.find(k => k.id === id);
+            if (ticket) ticket.status = status;
+            syncAllViews();
+            showToast(`Bếp đã bắt đầu nấu món cho ${ticket.tableName}`, 'info');
+        }
+
+        function advanceKdsItem(id) {
+            const ticket = kdsQueue.find(k => k.id === id);
+            if (!ticket) return;
+            if (ticket.status === 'pending') {
+                setKdsStatus(id, 'cooking');
+            } else {
+                completeKdsTicket(id);
+            }
+        }
+
+        function completeKdsTicket(id) {
+            const ticket = kdsQueue.find(k => k.id === id);
+            kdsQueue = kdsQueue.filter(k => k.id !== id);
+            syncAllViews();
+            if (ticket) showToast(`Đã ra món "${ticket.dishName}" cho ${ticket.tableName}!`, 'success');
+        }
+
+        // 12. PHÂN HỆ 5: LỊCH SỬ HÓA ĐƠN & BÁO CÁO
+        function renderReportsView() {
+            const totalPaid = paidInvoices.reduce((s, i) => s + i.total, 0);
+            const cashPaid = paidInvoices.filter(i => i.method === 'Tiền mặt').reduce((s, i) => s + i.total, 0);
+            const qrPaid = paidInvoices.filter(i => i.method === 'Chuyển khoản VietQR').reduce((s, i) => s + i.total, 0);
+
+            document.getElementById('rep-total-paid').innerText = formatMoney(totalPaid);
+            document.getElementById('rep-cash-paid').innerText = formatMoney(cashPaid);
+            document.getElementById('rep-qr-paid').innerText = formatMoney(qrPaid);
+
+            // Thống kê phân bổ cấp độ cay từ các món đã gọi
+            const spicyCounts = { 0: 3, 1: 8, 2: 6, 3: 3, 4: 2, 5: 1, 6: 0, 7: 2 };
+            paidInvoices.forEach(inv => {
+                inv.items.forEach(itm => {
+                    if (itm.spicy !== null && itm.spicy !== undefined) {
+                        spicyCounts[itm.spicy] = (spicyCounts[itm.spicy] || 0) + itm.qty;
+                    }
+                });
+            });
+            const totalSpicyBowls = Object.values(spicyCounts).reduce((a, b) => a + b, 0) || 1;
+
+            const distEl = document.getElementById('spicy-distribution-chart');
+            distEl.innerHTML = spicyLevelsMeta.map(m => {
+                const cnt = spicyCounts[m.level] || 0;
+                const pct = Math.round((cnt / totalSpicyBowls) * 100);
+                return `
+                    <div>
+                        <div class="flex justify-between text-xs font-bold mb-1">
+                            <span class="text-slate-700">🔥 ${m.title} (${m.desc.split('-')[0].trim()})</span>
+                            <span class="text-slate-900">${cnt} tô (${pct}%)</span>
+                        </div>
+                        <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                            <div class="h-full bg-gradient-to-r from-seouly-orange to-seouly-red rounded-full" style="width: ${pct}%"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            renderInvoicesTable();
+        }
+
+        function renderInvoicesTable() {
+            const filterMethod = document.getElementById('report-method-filter').value;
+            const list = filterMethod === 'all' ? paidInvoices : paidInvoices.filter(i => i.method === filterMethod);
+
+            document.getElementById('rep-invoice-count').innerText = `${list.length} hóa đơn`;
+            const tbody = document.getElementById('invoices-tbody');
+
+            tbody.innerHTML = list.map(inv => {
+                const summary = inv.items.map(i => `${i.qty}x ${i.name}${i.spicy !== null ? ` (Cấp ${i.spicy})` : ''}`).join(', ');
+                const badge = inv.method === 'Chuyển khoản VietQR'
+                    ? '<span class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 text-xs font-extrabold">VietQR</span>'
+                    : '<span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-extrabold">Tiền mặt</span>';
+
+                return `
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="py-3.5 px-5 font-black text-slate-900">#${inv.id}</td>
+                        <td class="py-3.5 px-4">
+                            <span class="font-bold text-slate-800">${inv.tableName}</span>
+                            <span class="block text-[11px] text-slate-400">${inv.zone}</span>
+                        </td>
+                        <td class="py-3.5 px-4 text-xs font-semibold text-slate-600">${inv.time}</td>
+                        <td class="py-3.5 px-4 text-xs text-slate-700 max-w-xs truncate">${summary}</td>
+                        <td class="py-3.5 px-4">${badge}</td>
+                        <td class="py-3.5 px-4 text-right font-black text-seouly-red">${formatMoney(inv.total)}</td>
+                        <td class="py-3.5 px-5 text-center">
+                            <button onclick="viewPastInvoice('${inv.id}')" class="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700" title="Xem lại chi tiết hóa đơn">
+                                <i data-lucide="eye" class="w-4 h-4"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        function viewPastInvoice(invId) {
+            const inv = paidInvoices.find(i => i.id === invId);
+            if (!inv) return;
+
+            document.getElementById('bill-modal-title').innerText = `Chi Tiết Hóa Đơn #${inv.id}`;
+            document.getElementById('print-bill-type').innerText = 'BẢN SAO HÓA ĐƠN';
+            document.getElementById('print-inv-id').innerText = '#' + inv.id;
+            document.getElementById('print-table-name').innerText = inv.tableName;
+            document.getElementById('print-time').innerText = inv.time;
+
+            document.getElementById('print-items-list').innerHTML = inv.items.map(itm => `
+                <div class="flex justify-between font-bold">
+                    <span>${itm.qty}x ${itm.name} ${itm.spicy !== null ? `[Cấp ${itm.spicy}]` : ''}</span>
+                    <span>${formatMoney(itm.unitTotal * itm.qty)}</span>
+                </div>
+            `).join('');
+
+            let sumHtml = `<div class="flex justify-between"><span>Tạm tính:</span><span>${formatMoney(inv.subtotal)}</span></div>`;
+            if (inv.vipFee > 0) sumHtml += `<div class="flex justify-between"><span>Phụ thu VIP:</span><span>+${formatMoney(inv.vipFee)}</span></div>`;
+            if (inv.discount > 0) sumHtml += `<div class="flex justify-between"><span>Giảm giá:</span><span>-${formatMoney(inv.discount)}</span></div>`;
+            if (inv.vat > 0) sumHtml += `<div class="flex justify-between"><span>Thuế VAT:</span><span>+${formatMoney(inv.vat)}</span></div>`;
+            sumHtml += `<div class="flex justify-between font-bold text-slate-700 pt-1"><span>Hình thức TT:</span><span>${inv.method}</span></div>`;
+            document.getElementById('print-summary-lines').innerHTML = sumHtml;
+            document.getElementById('print-grand-total').innerText = formatMoney(inv.total);
+
+            document.getElementById('confirm-pay-btn').style.display = 'none';
+            const modal = document.getElementById('bill-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        // 13. KHỞI CHẠY ĐỒNG HỒ & RENDER BAN ĐẦU
+        function updateClock() {
+            const now = new Date();
+            document.getElementById('header-clock').innerText = now.toLocaleTimeString('vi-VN');
+        }
+
+        window.onload = function () {
+            document.getElementById('hero-art').innerHTML = getDishIconSVG('noodle-special');
+            updateClock();
+            setInterval(updateClock, 1000);
+            syncAllViews();
+        };
+    </script>
+</body>
+</html>
