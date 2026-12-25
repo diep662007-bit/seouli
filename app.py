@@ -39,8 +39,8 @@ from revenue_service import RevenueService
 
 app = Flask(
     __name__,
-    template_folder=str(BASE_DIR / "templates"),
-    static_folder=str(BASE_DIR),
+    template_folder=str(BASE_DIR.parent / "templates"),
+    static_folder=str(BASE_DIR.parent / "templates"),
     static_url_path="",
 )
 app.json.ensure_ascii = False
@@ -440,7 +440,5 @@ def api_promotions() -> Any:
         {"id": 2, "type": "Mua 1 tặng 1", "detail": "Cuối tuần · tối đa 2 lượt/đơn", "status": "sap_dien_ra"},
         {"id": 3, "type": "Giảm theo món", "detail": "Giảm 5.000đ", "status": "dang_chay"},
     ])
-
-
 if __name__ == "__main__":
     app.run(host="127.0.0.1", port=5000, debug=True)
