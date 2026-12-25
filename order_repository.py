@@ -1,5 +1,6 @@
 from typing import Any, Dict, List, Optional
 
+from exceptions import DuplicateEntityError, EntityNotFoundError, InvalidEntityError
 from order import Order
 from order_detail import OrderDetail
 
@@ -20,8 +21,10 @@ class OrderRepository:
             order.id = self._next_id
             order_id = self._next_id
             self._next_id += 1
+        elif not isinstance(order_id, int) or order_id <= 0:
+            raise InvalidEntityError("ID đơn hàng phải là số nguyên dương.")
         elif order_id in self._items:
-            raise ValueError(f"Đơn hàng với id={order_id} đã tồn tại.")
+            raise DuplicateEntityError(f"Đơn hàng với id={order_id} đã tồn tại.")
         else:
             self._next_id = max(self._next_id, order_id + 1)
 
@@ -65,13 +68,13 @@ class OrderRepository:
     def add_detail(self, order_id: int, detail: OrderDetail) -> Order:
         order = self.get_by_id(order_id)
         if order is None:
-            raise KeyError(f"Không tìm thấy đơn hàng với id={order_id}.")
+            raise EntityNotFoundError(f"Không tìm thấy đơn hàng với id={order_id}.")
 
         details = getattr(order, "details", None)
         if details is None:
             details = getattr(order, "items", None)
         if details is None or not isinstance(details, list):
-            raise AttributeError("Đối tượng Order chưa có danh sách chi tiết dạng list ('details' hoặc 'items').")
+            raise InvalidEntityError("Đối tượng Order chưa có danh sách chi tiết dạng list ('details' hoặc 'items').")
 
         details.append(detail)
         return order
@@ -79,7 +82,7 @@ class OrderRepository:
     def get_details(self, order_id: int) -> List[OrderDetail]:
         order = self.get_by_id(order_id)
         if order is None:
-            raise KeyError(f"Không tìm thấy đơn hàng với id={order_id}.")
+            raise EntityNotFoundError(f"Không tìm thấy đơn hàng với id={order_id}.")
 
         details = getattr(order, "details", None)
         if details is None:
@@ -88,8 +91,10 @@ class OrderRepository:
 
     def update(self, order: Order) -> Order:
         order_id = getattr(order, "id", None)
-        if order_id is None or order_id not in self._items:
-            raise KeyError(f"Không tìm thấy đơn hàng với id={order_id}.")
+        if order_id is None or not isinstance(order_id, int) or order_id <= 0:
+            raise InvalidEntityError("ID đơn hàng phải là số nguyên dương.")
+        if order_id not in self._items:
+            raise EntityNotFoundError(f"Không tìm thấy đơn hàng với id={order_id}.")
         self._items[order_id] = order
         return order
 
