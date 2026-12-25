@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="vi">
+<head><meta charset="utf-8"><title>Seouly Noodle</title></head>
+<body>
+  <h1>Seouly Noodle</h1>
+  <ul id="menu"></ul>
+  <script>
+    fetch("/api/products").then(r => r.json()).then(data => {
+      for (const p of data) {
+        const li = document.createElement("li");
+        li.textContent = `${p.name} - ${p.price}đ`;
+        document.getElementById("menu").appendChild(li);
+      }
+    });
+  </script>
+</body>
+</html>

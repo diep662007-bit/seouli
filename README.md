@@ -29,4 +29,8 @@
 | 4 | *Trần Nguyễn Nhật Minh* | 
 | 5 | *Nguyễn Phước Thái An* | 
 
----
+---- Nhóm: [2]
+- Đề tài: [Hệ Thống order mỳ cay seouly]
+- Mô tả: [Hệ thống POS quản lý quán Mì Cay Seouly cho nhân viên phục vụ, thu ngân và quản lý, hỗ trợ ghi nhận đơn hàng, quản lý cấp độ cay (0–7), theo dõi trạng thái phục vụ, thanh toán/in hóa đơn và quản lý tiến độ qua GitHub/Jira]
+- Công nghệ: [HTML, PYTHON,jira,git,github]
+- Link Jira: [https://diep662007.atlassian.net/jira/software/projects/OMCS/boards/2/backlog?atlOrigin=eyJpIjoiMDRlMTRjNTg3MTgxNGRkZmI2ZjE0NWM2Y2FjZjdiYWMiLCJwIjoiaiJ9]

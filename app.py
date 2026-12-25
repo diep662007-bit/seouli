@@ -37,9 +37,13 @@ for _mod in ("order_detail", "order", "user", "table"):
 from payment_service import PaymentService
 from revenue_service import RevenueService
 
+TEMPLATES_DIR = BASE_DIR / "templates"
+GIAODIEN_TEMPLATE = "giaodien.html"
+GIAODIEN_PATH = TEMPLATES_DIR / GIAODIEN_TEMPLATE
+
 app = Flask(
     __name__,
-    template_folder=str(BASE_DIR / "templates"),
+    template_folder=str(TEMPLATES_DIR),
     static_folder=str(BASE_DIR),
     static_url_path="",
 )
@@ -175,16 +179,21 @@ def _sync_table_status(table_id: Optional[int], status: str) -> None:
                     pass
 
 
-@app.get("/")
-def index() -> Any:
-    if (BASE_DIR / "templates" / "giaodien.html").is_file():
-        return render_template("giaodien.html")
+def _render_giaodien() -> Any:
+    if GIAODIEN_PATH.is_file():
+        return render_template(GIAODIEN_TEMPLATE)
     return send_from_directory(BASE_DIR, "dashboard.html")
 
 
+@app.get("/")
+def index() -> Any:
+    return _render_giaodien()
+
+
 @app.get("/giao-dien")
+@app.get("/giaodien.html")
 def giao_dien() -> Any:
-    return render_template("giaodien.html")
+    return _render_giaodien()
 
 
 @app.get("/dashboard-cu")
@@ -215,7 +224,8 @@ def api_health() -> Any:
     return jsonify(
         {
             "status": "ok",
-            "template_giaodien_exists": (BASE_DIR / "templates" / "giaodien.html").is_file(),
+            "template_giaodien_exists": GIAODIEN_PATH.is_file(),
+            "template_giaodien_path": str(GIAODIEN_PATH),
             "repos": {
                 "user_repo": user_repo is not None,
                 "order_repo": order_repo is not None,
@@ -444,3 +454,4 @@ def api_promotions() -> Any:
 
 if __name__ == "__main__":
     app.run(host="127.0.0.1", port=5000, debug=True)
+    
