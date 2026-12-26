@@ -2468,5 +2468,91 @@
             syncAllViews();
         };
     </script>
+<!-- ===== ĐĂNG NHẬP NHÂN VIÊN ===== -->
+    <div id="staff-login" style="position:fixed;inset:0;z-index:100;display:flex;overflow:auto;padding:16px;background:#2A0E0C;">
+        <form id="staff-form" style="margin:auto;width:100%;max-width:400px;background:#fff;color:#1e293b;border-radius:16px;padding:24px;display:flex;flex-direction:column;gap:12px;">
+            <h2 style="font-size:20px;font-weight:800;text-align:center;color:#C81E1E;">ĐĂNG NHẬP NHÂN VIÊN</h2>
+            <label>Cơ sở
+                <select id="staff-branch" required style="width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:10px;">
+                    <option value="">-- Chọn cơ sở --</option>
+                </select>
+            </label>
+            <label>Số điện thoại
+                <input id="staff-phone" type="tel" inputmode="numeric" maxlength="10" required style="width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:10px;">
+            </label>
+            <label>Họ và tên
+                <input id="staff-name" type="text" required style="width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:10px;">
+            </label>
+            <label>Mật khẩu
+                <input id="staff-password" type="password" required style="width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:10px;">
+            </label>
+            <p id="staff-error" style="color:#C81E1E;font-size:13px;min-height:18px;"></p>
+            <button type="submit" style="background:#C81E1E;color:#fff;font-weight:700;border-radius:8px;padding:12px;">Đăng nhập</button>
+        </form>
+    </div>
+
+    <script>
+    (function () {
+        const overlay = document.getElementById('staff-login');
+        const errorEl = document.getElementById('staff-error');
+        const branchEl = document.getElementById('staff-branch');
+        const value = id => document.getElementById(id).value;
+
+        function showStaff(staff) {
+            overlay.style.display = 'none';
+            const all = [...document.querySelectorAll('p')];
+            const address = all.find(p => p.textContent.includes('128 Nguyễn Văn Linh'));
+            if (address) address.textContent = staff.address; // địa chỉ in trên hóa đơn
+
+            const nameEl = all.find(p => p.textContent.trim() === 'Nguyễn Thảo Nhi');
+            if (!nameEl) return;
+            const box = nameEl.parentElement;
+            nameEl.textContent = staff.name;
+            nameEl.nextElementSibling.textContent = 'Nhân viên • Cơ sở ' + staff.branch;
+            nameEl.nextElementSibling.title = staff.address;
+            box.previousElementSibling.textContent = staff.name.split(/\s+/).slice(-2).map(w => w[0]).join('').toUpperCase();
+
+            const out = document.createElement('button');
+            out.type = 'button';
+            out.textContent = 'Đăng xuất';
+            out.style.cssText = 'font-size:11px;color:#fb923c;text-decoration:underline;';
+            out.onclick = async () => {
+                await fetch('/api/staff/logout', { method: 'POST' });
+                location.reload();
+            };
+            box.appendChild(out);
+        }
+
+        fetch('/api/staff/branches').then(r => r.json()).then(list => {
+            list.forEach(b => branchEl.add(new Option('Cơ sở ' + b.id + ' - ' + b.address, b.id)));
+        }).catch(() => { errorEl.textContent = 'Không tải được danh sách cơ sở.'; });
+
+        fetch('/api/staff/me', { cache: 'no-store' }).then(async r => {
+            if (r.ok) showStaff(await r.json());
+        });
+
+        document.getElementById('staff-form').addEventListener('submit', async e => {
+            e.preventDefault();
+            errorEl.textContent = '';
+            try {
+                const res = await fetch('/api/staff/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        branch: value('staff-branch'),
+                        phone: value('staff-phone').trim(),
+                        name: value('staff-name').trim(),
+                        password: value('staff-password')
+                    })
+                });
+                const data = await res.json();
+                if (!res.ok) { errorEl.textContent = data.error; return; }
+                location.reload();
+            } catch (err) {
+                errorEl.textContent = 'Không kết nối được server.';
+            }
+        });
+    })();
+    </script>
 </body>
 </html>

@@ -460,5 +460,87 @@ def api_save_state() -> Any:
     tmp.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
     tmp.replace(STATE_FILE)
     return jsonify({"status": "saved"})
+# ===== ĐĂNG NHẬP NHÂN VIÊN =====
+import hmac
+import secrets
+
+from flask import session
+
+app.secret_key = secrets.token_hex(32)  # khởi động lại server thì phải đăng nhập lại
+STAFF_PASSWORD = "123455"
+
+BRANCHES = [
+    "22 Hoàng Hoa Thám - Hoàng Văn Thụ - TP Thái Nguyên",
+    "86 Bắc Sơn - Phường Hoàng Văn Thụ - TP Thái Nguyên",
+    "644 Phạm Văn Đồng - Phường Ba Hàng - TP Phổ Yên - Thái Nguyên",
+    "40 Lê Thị Hà - KP8 - TT Hóc Môn - TP HCM",
+    "203 Ngô Quyền - Tân Bình - TP Hải Dương",
+    "46 Lê Lợi - Phường Vĩnh Trại - TP Lạng Sơn",
+    "21-23 Ngô Văn Cảnh - Phường Hoàng Văn Thụ - TP Bắc Giang",
+    "121 Nguyễn Du - P. Nông Trang - TP Việt Trì - Phú Thọ",
+    "Ngã tư Nam Tiến - Quảng trường Vạn Xuân - TP Phổ Yên",
+    "140 Nguyễn Thái Học - Phường Mỹ Bình - TP Long Xuyên - An Giang",
+    "Khu 3 - TT Vĩnh Tường - Vĩnh Tường - Vĩnh Phúc",
+    "11 Hoàng Diệu - P. Mỹ Hải - TP Phan Rang Tháp Chàm - Ninh Thuận",
+    "354 Nguyễn Văn Cừ - P. Hưng Bình - TP Vinh - Nghệ An",
+    "120 Nguyễn Phong Sắc - Thị xã Quế Võ - Bắc Ninh",
+    "Số 23 Đường NH18 - KDC Hòa Lợi - P. Hòa Phú - TP Thủ Dầu Một - Bình Dương",
+    "332 Thích Quảng Đức - P. Phú Cường - TP Thủ Dầu Một - Bình Dương",
+    "1344 TL43 - P. Bình Chiểu - TP Thủ Đức",
+    "55 Phan Chu Trinh - P. Khai Quang - TP Vĩnh Yên - Vĩnh Phúc",
+    "254 Quang Trung - P. Quang Trung - TP Nam Định",
+    "217 Phạm Ngọc Thạch - P. Lộc Sơn - TP Bảo Lộc",
+    "251 Hoàng Văn Thụ - P. Đồng Quang - TP Thái Nguyên",
+    "15A Hoàng Văn Thụ - P. An Đông - TP Huế - Tỉnh Thừa Thiên Huế",
+]
+
+
+@app.before_request
+def require_staff_login() -> Any:
+    if request.path == "/api/state" and not session.get("staff"):
+        return jsonify({"error": "Chưa đăng nhập"}), 401
+    return None
+
+
+@app.get("/api/staff/branches")
+def api_staff_branches() -> Any:
+    return jsonify([{"id": i, "address": a} for i, a in enumerate(BRANCHES, start=1)])
+
+
+@app.get("/api/staff/me")
+def api_staff_me() -> Any:
+    staff = session.get("staff")
+    if not staff:
+        return jsonify({"error": "Chưa đăng nhập"}), 401
+    return jsonify(staff)
+
+
+@app.post("/api/staff/login")
+def api_staff_login() -> Any:
+    data = request.get_json(silent=True) or {}
+    name = str(data.get("name", "")).strip()
+    phone = str(data.get("phone", "")).strip()
+    password = str(data.get("password", ""))
+    branch = str(data.get("branch", ""))
+
+    valid = {str(i): a for i, a in enumerate(BRANCHES, start=1)}
+    if branch not in valid:
+        return jsonify({"error": "Vui lòng chọn cơ sở"}), 400
+    if not (len(phone) == 10 and phone.isdigit() and phone.startswith("0")):
+        return jsonify({"error": "Số điện thoại phải gồm 10 chữ số, bắt đầu bằng 0"}), 400
+    if not name:
+        return jsonify({"error": "Vui lòng nhập họ tên"}), 400
+    if not hmac.compare_digest(password.encode(), STAFF_PASSWORD.encode()):
+        return jsonify({"error": "Sai mật khẩu"}), 401
+
+    staff = {"name": name, "phone": phone, "branch": int(branch), "address": valid[branch]}
+    session["staff"] = staff
+    return jsonify(staff)
+
+
+@app.post("/api/staff/logout")
+def api_staff_logout() -> Any:
+    session.pop("staff", None)
+    return jsonify({"status": "logged_out"})
 if __name__ == "__main__":
     app.run(host="127.0.0.1", port=5000, debug=True)
