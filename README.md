@@ -7,7 +7,7 @@
 | STT | Họ và tên |  | GitHub |
 | :---: | :--- | :--- | :--- |
 | 1 | **Lê Thị Châu Thanh** |  | 
-| 2 | **Trần thị Kim Châu** | | 
+| 2 | **Trần Thị Kim Châu** | | 
 | 3 | *Mai Thị Thúy Hằng* | 
 | 4 | *Trần Nguyễn Nhật Minh* | 
 | 5 | *Nguyễn Phước Thái An* | 
