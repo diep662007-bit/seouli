@@ -2554,5 +2554,28 @@
         });
     })();
     </script>
+    <!-- ===== ĐỒNG HỒ CHỜ Ở BẾP ===== -->
+    <script>
+    setInterval(function () {
+        if (!canSave) return; // đợi nạp xong dữ liệu (đã đăng nhập)
+        let changed = false;
+        kdsQueue.forEach(ticket => {
+            if (!ticket.createdAt) {
+                ticket.createdAt = Date.now() - (ticket.waitMins || 0) * 60000;
+                changed = true;
+            }
+            const mins = Math.floor((Date.now() - ticket.createdAt) / 60000);
+            if (mins !== ticket.waitMins) {
+                ticket.waitMins = mins;
+                changed = true;
+            }
+        });
+        if (changed) {
+            renderKdsFullView();
+            lucide.createIcons();
+            saveState();
+        }
+    }, 1000);
+    </script>
 </body>
 </html>
