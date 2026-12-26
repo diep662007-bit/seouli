@@ -40,8 +40,8 @@ from revenue_service import RevenueService
 
 app = Flask(
     __name__,
-    template_folder=str(BASE_DIR.parent / "templates"),
-    static_folder=str(BASE_DIR.parent / "templates"),
+    template_folder=str(BASE_DIR / "templates"),
+    static_folder=str(BASE_DIR / "templates"),
     static_url_path="",
 )
 app.json.ensure_ascii = False
