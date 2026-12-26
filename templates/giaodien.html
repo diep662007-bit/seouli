@@ -1873,7 +1873,7 @@
             }
             table.items.forEach(itm => {
                 kdsQueue.unshift({
-                    id: 'KDS-' + Math.floor(10 + Math.random() * 90),
+                                       id: 'KDS-' + Date.now() + Math.floor(Math.random() * 1000),
                     tableName: table.name,
                     dishName: itm.name,
                     qty: itm.qty,
@@ -2413,11 +2413,58 @@
             const now = new Date();
             document.getElementById('header-clock').innerText = now.toLocaleTimeString('vi-VN');
         }
+        // ===== LƯU VÀ NẠP DỮ LIỆU =====
+        let canSave = false;
+        let lastSaved = '';
+        let saveChain = Promise.resolve();
 
-        window.onload = function () {
+        function snapshot() {
+            return JSON.stringify({ menuCatalog, tablesData, kdsQueue, paidInvoices });
+        }
+
+        async function loadState() {
+            try {
+                const res = await fetch('/api/state', { cache: 'no-store' });
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                const data = await res.json();
+                if (data.menuCatalog) menuCatalog = data.menuCatalog;
+                if (data.tablesData) tablesData = data.tablesData;
+                if (data.kdsQueue) kdsQueue = data.kdsQueue;
+                if (data.paidInvoices) paidInvoices = data.paidInvoices;
+                lastSaved = snapshot();
+                canSave = true; // chỉ cho lưu khi đã nạp thành công
+            } catch (err) {
+                showToast('Không nạp được dữ liệu, thay đổi sẽ không được lưu!', 'warning');
+            }
+        }
+
+        function saveState() {
+            if (!canSave) return;
+            const body = snapshot();
+            if (body === lastSaved) return; // không đổi thì không gửi
+            lastSaved = body;
+            saveChain = saveChain.then(async () => {
+                const res = await fetch('/api/state', {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body
+                });
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+            }).catch(() => {
+                lastSaved = '';
+                showToast('Lưu dữ liệu thất bại, kiểm tra server!', 'warning');
+            });
+        }
+
+        // Sau mỗi thao tác của người dùng thì tự lưu
+        ['click', 'change', 'submit'].forEach(type =>
+            document.addEventListener(type, () => setTimeout(saveState, 0), true));
+
+        window.onload = async function () {
             document.getElementById('hero-art').innerHTML = `<img src="./to_mi.png" alt="Mì Cay Seouly" class="dish-art rounded-2xl object-cover">`;
             updateClock();
             setInterval(updateClock, 1000);
+            await loadState();
             syncAllViews();
         };
     </script>

@@ -1,5 +1,6 @@
 import importlib
 import inspect
+import json
 import sys
 import types
 from datetime import date, datetime
@@ -440,5 +441,24 @@ def api_promotions() -> Any:
         {"id": 2, "type": "Mua 1 tặng 1", "detail": "Cuối tuần · tối đa 2 lượt/đơn", "status": "sap_dien_ra"},
         {"id": 3, "type": "Giảm theo món", "detail": "Giảm 5.000đ", "status": "dang_chay"},
     ])
+STATE_FILE = BASE_DIR / "state.json"
+
+
+@app.get("/api/state")
+def api_get_state() -> Any:
+    if not STATE_FILE.is_file():
+        return jsonify({})
+    return jsonify(json.loads(STATE_FILE.read_text(encoding="utf-8")))
+
+
+@app.put("/api/state")
+def api_save_state() -> Any:
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({"error": "Dữ liệu không hợp lệ"}), 400
+    tmp = STATE_FILE.with_suffix(".tmp")
+    tmp.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+    tmp.replace(STATE_FILE)
+    return jsonify({"status": "saved"})
 if __name__ == "__main__":
     app.run(host="127.0.0.1", port=5000, debug=True)
