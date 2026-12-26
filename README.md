@@ -46,7 +46,7 @@ MK:123455]
 
 | Mã SV | Họ và tên | Nhiệm vụ chính | PR tiêu biểu | Đóng góp (%) |
 |---|---|---|---|---|
-| 25S1020096 | Lê Thị Châu Thanh | Xây dựng backend Python (`OrderService`, `product`, `storage_server.py`), quản lý cấp độ cay (0–7), xử lý ngoại lệ, thanh toán/in hóa đơn, hỗ trợ làm lại giao diện() | [#29] | 100 |
+| 25S1020096 | Lê Thị Châu Thanh | Xây dựng backend Python (`OrderService`, `product`, `storage_server.py`), quản lý cấp độ cay (0–7), xử lý ngoại lệ, thanh toán/in hóa đơn, hỗ trợ làm lại giao diện() | [#29] | [100%] |
 | 25S1020003 | Nguyễn Phước Thái An | Xây dựng service đăng nhập & phân quyền, thống kê doanh thu,thanh toán và giải phóng.Hỗ trợ liên kết giữ codepython và HTML đảm bảo không bị lỗi  | [#32] | [100%] |
 | 25S1020016 | Trần Thị Kim Châu | Viết lệnh HTML,mô tả giao diện gọi món và đơn hàng | [#18] | [100%] |
 | 25S1020030 | Mai Thị Thuý Hằng | Hỗ trợ phát triển giao diện,tìm kiếm hình ảnh, xây dựng liên kết, chỉnh sửa bài(sát với thực tế); kiểm tra ,test code web | [#2] | [100%] |
